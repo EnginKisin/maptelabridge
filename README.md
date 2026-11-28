@@ -326,6 +326,8 @@ The live app is available at **https://enginkisin.github.io/maptelabridge/**.
 
 [The deployment workflow](.github/workflows/deploy.yml) publishes every push to `main`. It installs dependencies with `npm ci`, runs the unit tests, builds the app with `VITE_BASE_PATH=/maptelabridge/`, and deploys `dist/` to GitHub Pages. A failed test or build stops the deployment.
 
+The uploaded Pages artifact uses `github-pages-<run ID>-<attempt>` as its name, and deployment selects that same name. Re-running the job creates a new artifact name so artifacts retained from earlier attempts do not cause duplicate-name deployment errors. After changing the workflow, push the change or start a new workflow run from `main`; re-running an older run uses its original workflow.
+
 In the repository's **Settings → Pages**, the deployment source is **GitHub Actions**. You can follow deployments or run the workflow manually from [Actions](https://github.com/EnginKisin/maptelabridge/actions/workflows/deploy.yml).
 
 To preview the same build locally:
