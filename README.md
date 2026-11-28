@@ -208,7 +208,7 @@ Every exported workbook has exactly four visible sheets:
 | **Field Mapping** | No, Source Field, Target Field, Transformation Rule, Required, Default Value, Description, and Review Status |
 | **Analysis Notes** | Integration Name and the complete analysis notes |
 
-The mapping sheet has clear headers, filters, and frozen headings. Each sheet also has technical labels and part numbers so MaptelaBridge can restore the analysis correctly.
+The mapping sheet has clear headers, filters, and frozen headings. Technical `Part` and `Line Ending` columns are hidden by default so the workbook stays readable while MaptelaBridge can restore the analysis correctly. Integration names, system names, and payload formats remain visible.
 
 ### Keeping the original text
 
@@ -220,12 +220,12 @@ The mapping sheet has clear headers, filters, and frozen headings. Each sheet al
 - Import rejects formula cells, including formulas with saved results.
 - Added mappings use the same workbook format. Field suggestions and warnings are calculated again after import.
 
-MaptelaBridge imports its own workbook format, not any Excel file. Keep sheet names, schema headers, part numbers, and row order unchanged. Theme, panel sizes, cursor position, filter text, and undo history are not saved in Excel.
+MaptelaBridge imports its own workbook format, not any Excel file. Text cells can be edited, but keep sheet names, schema headers, columns, part numbers, and row order unchanged. Adding columns or changing the structure can cause import to be rejected; a failed import leaves the open workspace unchanged. Theme, panel sizes, cursor position, filter text, and undo history are not saved in Excel.
 
 <details>
-<summary>Technical details of workbook format version 1</summary>
+<summary>Technical details of workbook format version 2</summary>
 
-Row 1 in each sheet contains `MaptelaBridge`, version `1`, and the sheet type. Metadata uses `Label / Text / Part` records.
+Row 1 in each sheet contains `MaptelaBridge`, version `2`, and the sheet type. Metadata uses `Label / Part / Text` records, aligning its hidden part numbers with the hidden payload/notes `Part` column. Version 1 workbooks are not supported.
 
 Payloads and notes use `Line / Part / Payload Text` (or `Analysis Notes`) `/ Line Ending`. The ending codes are `LF`, `CRLF`, `CR`, and `NONE`. `CONT` means the same line continues in the next part. Long mapping values use an extra `Part` column. These records allow exact text recovery, including the final newline.
 

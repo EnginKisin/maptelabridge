@@ -7,6 +7,7 @@ import { normalizeSupplementaryUnicode, prepareUnicodeForExport } from './unicod
 
 const SHEETS = ['Source Request', 'Target Request', 'Field Mapping', 'Analysis Notes'] as const
 const WORKBOOK_NAME = 'MaptelaBridge'
+const WORKBOOK_VERSION = '2'
 const LINE_HEADER = ['Line', 'Part', 'Payload Text', 'Line Ending']
 const MAPPING_HEADER = ['No', 'Source Field', 'Target Field', 'Transformation Rule', 'Required', 'Default Value', 'Description', 'Review Status', 'Part']
 const fail = (message: string): never => { throw new Error(`Invalid ${WORKBOOK_NAME} workbook: ${message}`) }
@@ -32,12 +33,12 @@ function styleHeader(row: ExcelJS.Row) {
 }
 function createSheet(book: ExcelJS.Workbook, name: string, kind: string) {
   const sheet = book.addWorksheet(name)
-  sheet.addRow([WORKBOOK_NAME, '1', kind])
+  sheet.addRow([WORKBOOK_NAME, WORKBOOK_VERSION, kind])
   sheet.getRow(1).font = { name: 'Calibri', bold: true, color: { argb: 'FF426433' } }
   return sheet
 }
 function writeMeta(sheet: ExcelJS.Worksheet, entries: [string, string][]) {
-  for (const [label, value] of entries) encodeChunks(value).forEach((part, index) => sheet.addRow([label, part, index + 1]))
+  for (const [label, value] of entries) encodeChunks(value).forEach((part, index) => sheet.addRow([label, index + 1, part]))
 }
 function readMeta(sheet: ExcelJS.Worksheet, labels: string[]): { values: string[]; next: number } {
   let row = 2
@@ -45,8 +46,8 @@ function readMeta(sheet: ExcelJS.Worksheet, labels: string[]): { values: string[
     let part = 1
     const chunks: string[] = []
     while (row <= sheet.rowCount && text(sheet.getCell(row, 1)) === label) {
-      if (integer(sheet.getCell(row, 3)) !== part++) fail(`metadata parts are out of order on ${sheet.name}.`)
-      chunks.push(text(sheet.getCell(row++, 2)))
+      if (integer(sheet.getCell(row, 2)) !== part++) fail(`metadata parts are out of order on ${sheet.name}.`)
+      chunks.push(text(sheet.getCell(row++, 3)))
     }
     if (!chunks.length) fail(`missing ${label} on ${sheet.name}.`)
     return decodeText(chunks.join(''))
@@ -61,7 +62,7 @@ function writeLines(sheet: ExcelJS.Worksheet, content: string, label = 'Payload 
     const chunks = encodeChunks(line.text)
     chunks.forEach((chunk, part) => sheet.addRow([index + 1, part + 1, chunk, part === chunks.length - 1 ? line.ending : 'CONT']))
   })
-  sheet.columns = [{ width: 9 }, { width: 9 }, { width: 110 }, { width: 16 }]
+  sheet.columns = [{ width: 24 }, { width: 9, hidden: true }, { width: 110 }, { width: 16, hidden: true }]
   sheet.getColumn(3).font = { name: 'Consolas', size: 10 }
   sheet.getColumn(3).numFmt = '@'
   sheet.views = [{ state: 'frozen', ySplit: start }]
@@ -108,6 +109,7 @@ export async function exportWorkbook(workspace: Workspace): Promise<ArrayBuffer>
     for (let part = 0; part < parts; part++) mapping.addRow([index + 1, ...fields.map(field => field[part] ?? ''), part + 1])
   })
   mapping.columns = [8, 32, 32, 24, 12, 28, 80, 24, 9].map(width => ({ width }))
+  mapping.getColumn(9).hidden = true
   mapping.views = [{ state: 'frozen', ySplit: 2, xSplit: 1 }]
   mapping.autoFilter = { from: 'A2', to: `H${Math.max(2, mapping.rowCount)}` }
   mapping.eachRow((row, i) => { if (i > 2) { row.alignment = { vertical: 'top', wrapText: true }; row.eachCell(cell => { cell.numFmt = '@' }) } })
@@ -130,7 +132,7 @@ export async function importWorkbook(buffer: ArrayBuffer): Promise<Workspace> {
       if (cell.value !== null && typeof cell.value !== 'string' && typeof cell.value !== 'number') fail('formulas, links and non-text values are not supported.')
       if (typeof cell.value === 'string' && cell.value.length > 32767) fail('a cell exceeds the Excel text limit.')
     }))
-    header(sheet, 1, [WORKBOOK_NAME, '1', ['source', 'target', 'mapping', 'notes'][index]])
+    header(sheet, 1, [WORKBOOK_NAME, WORKBOOK_VERSION, ['source', 'target', 'mapping', 'notes'][index]])
   }
   const source = readPayload(book.getWorksheet(SHEETS[0])!, 'Source')
   const target = readPayload(book.getWorksheet(SHEETS[1])!, 'Target')

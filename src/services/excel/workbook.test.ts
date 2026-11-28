@@ -29,6 +29,17 @@ describe('Excel round trip', () => {
     expect(book.worksheets.map(sheet => sheet.getCell('A1').value)).toEqual(Array(4).fill('MaptelaBridge'))
     expect(book.getWorksheet('Field Mapping')?.autoFilter).toBeDefined()
     expect(book.getWorksheet('Field Mapping')?.views[0].state).toBe('frozen')
+    expect(book.getWorksheet('Field Mapping')!.getColumn(9).hidden).toBe(true)
+    for (const name of ['Source Request', 'Target Request', 'Analysis Notes']) {
+      const sheet = book.getWorksheet(name)!
+      expect(sheet.getColumn(2).hidden).toBe(true)
+      expect(sheet.getColumn(4).hidden).toBe(true)
+      expect(sheet.getColumn(1).hidden).toBe(false)
+      expect(sheet.getColumn(3).hidden).toBe(false)
+      expect(sheet.getCell('C2').value).toBe(original.integrationName)
+    }
+    expect(book.getWorksheet('Source Request')!.getCell('C3').value).toBe(original.source.system)
+    expect(book.getWorksheet('Target Request')!.getCell('C3').value).toBe(original.target.system)
     expect(comparable(await importWorkbook(buffer))).toEqual(comparable(original))
   })
   it('preserves mixed CRLF/LF/CR, empty lines, tabs, trailing whitespace, Unicode and final newline', async () => {
@@ -131,7 +142,7 @@ describe('Workbook validation', () => {
   })
   it('rejects missing sheets and unexpected schemas', async () => {
     await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.removeWorksheet('Analysis Notes') }))).rejects.toThrow('four original')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('B1').value = '2' }))).rejects.toThrow('headers')
+    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('B1').value = '1' }))).rejects.toThrow('headers')
   })
   it('rejects unrelated or inconsistent workbook identities', async () => {
     await expect(importWorkbook(await modify(sampleWorkspace(), book => {
@@ -150,9 +161,33 @@ describe('Workbook validation', () => {
     await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('D6').value = '__proto__' }))).rejects.toThrow('line ending')
   })
   it('rejects mismatched names, invalid formats and invalid mapping rules', async () => {
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Target Request')!.getCell('B2').value = 'different' }))).rejects.toThrow('names')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('B4').value = 'YAML' }))).rejects.toThrow('format')
+    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Target Request')!.getCell('C2').value = 'different' }))).rejects.toThrow('names')
+    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('C4').value = 'YAML' }))).rejects.toThrow('format')
     await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('D3').value = 'Execute' }))).rejects.toThrow('rule')
+  })
+  it('imports edited text cells with hidden technical columns', async () => {
+    const buffer = await modify(sampleWorkspace(), book => {
+      book.getWorksheet('Source Request')!.getCell('C3').value = 'Edited source system'
+      book.getWorksheet('Source Request')!.getCell('C6').value = 'Edited payload line'
+      book.getWorksheet('Field Mapping')!.getCell('G3').value = 'Edited description'
+      book.getWorksheet('Analysis Notes')!.getCell('C4').value = 'Edited notes line'
+    })
+    const restored = await importWorkbook(buffer)
+    expect(restored.source.system).toBe('Edited source system')
+    expect(restored.source.content.startsWith('Edited payload line\n')).toBe(true)
+    expect(restored.mappings[0].description).toBe('Edited description')
+    expect(restored.notes.startsWith('Edited notes line')).toBe(true)
+  })
+  it('rejects inserted, appended or renamed columns', async () => {
+    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+      book.getWorksheet('Field Mapping')!.spliceColumns(3, 0, ['Extra column'])
+    }))).rejects.toThrow('unexpected columns')
+    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+      book.getWorksheet('Source Request')!.getCell('E5').value = 'Extra column'
+    }))).rejects.toThrow('unexpected columns')
+    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+      book.getWorksheet('Field Mapping')!.getCell('B2').value = 'Renamed column'
+    }))).rejects.toThrow('headers')
   })
   it('rejects files exceeding the import limit before decompressing', () => {
     expect(() => validateArchive(new ArrayBuffer(MAX_FILE_BYTES + 1))).toThrow('50 MB')
