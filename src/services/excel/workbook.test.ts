@@ -27,6 +27,7 @@ describe('Excel round trip', () => {
     expect(book.creator).toBe('MaptelaBridge')
     expect(book.worksheets.map(sheet => sheet.name)).toEqual(['Source Request', 'Target Request', 'Field Mapping', 'Analysis Notes'])
     expect(book.worksheets.map(sheet => sheet.getCell('A1').value)).toEqual(Array(4).fill('MaptelaBridge'))
+    expect(book.worksheets.every(sheet => sheet.getRow(1).hidden)).toBe(true)
     expect(book.getWorksheet('Field Mapping')?.autoFilter).toBeDefined()
     expect(book.getWorksheet('Field Mapping')?.views[0].state).toBe('frozen')
     expect(book.getWorksheet('Field Mapping')!.getColumn(9).hidden).toBe(true)

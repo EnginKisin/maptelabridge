@@ -208,7 +208,7 @@ Every exported workbook has exactly four visible sheets:
 | **Field Mapping** | No, Source Field, Target Field, Transformation Rule, Required, Default Value, Description, and Review Status |
 | **Analysis Notes** | Integration Name and the complete analysis notes |
 
-The mapping sheet has clear headers, filters, and frozen headings. Technical `Part` and `Line Ending` columns are hidden by default so the workbook stays readable while MaptelaBridge can restore the analysis correctly. Integration names, system names, and payload formats remain visible.
+The mapping sheet has clear headers, filters, and frozen headings. The technical first row (workbook identity, version, and sheet type) and the `Part` and `Line Ending` columns are hidden by default so the workbook stays readable while MaptelaBridge can restore the analysis correctly. Integration names, system names, and payload formats remain visible.
 
 ### Keeping the original text
 

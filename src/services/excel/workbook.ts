@@ -34,6 +34,7 @@ function styleHeader(row: ExcelJS.Row) {
 function createSheet(book: ExcelJS.Workbook, name: string, kind: string) {
   const sheet = book.addWorksheet(name)
   sheet.addRow([WORKBOOK_NAME, WORKBOOK_VERSION, kind])
+  sheet.getRow(1).hidden = true
   sheet.getRow(1).font = { name: 'Calibri', bold: true, color: { argb: 'FF426433' } }
   return sheet
 }
