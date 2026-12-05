@@ -2,7 +2,7 @@
 
 **Payload Editor & Mapping Workspace**
 
-[Open MaptelaBridge](https://enginkisin.github.io/maptelabridge/)
+[Open MaptelaBridge](https://maptelabridge.com/)
 
 MaptelaBridge is a browser-based tool for inspecting and editing payloads and documenting integrations. Use **Editor** for JSON, XML, IDoc, text, and SQL, or switch to **Mapping** to compare source and target payloads, write field mappings, and record analysis notes.
 
@@ -345,24 +345,46 @@ tests/e2e/           Browser tests
 
 ## Static hosting and GitHub Pages
 
-The live app is available at **https://enginkisin.github.io/maptelabridge/**.
+The production address is **https://maptelabridge.com/** once the custom-domain setup below is complete.
 
-[The deployment workflow](.github/workflows/deploy.yml) publishes every push to `main`. It installs dependencies with `npm ci`, runs the unit tests, builds the app with `VITE_BASE_PATH=/maptelabridge/`, and deploys `dist/` to GitHub Pages. A failed test or build stops the deployment.
+[The deployment workflow](.github/workflows/deploy.yml) publishes every push to `main`. It installs dependencies with `npm ci`, runs the unit tests, builds the app with `VITE_BASE_PATH=./`, and deploys `dist/` to GitHub Pages. Relative asset paths support both the custom-domain root and the original GitHub Pages project path during the transition. A failed test or build stops the deployment.
 
 The uploaded Pages artifact uses `github-pages-<run ID>-<attempt>` as its name, and deployment selects that same name. Re-running the job creates a new artifact name so artifacts retained from earlier attempts do not cause duplicate-name deployment errors. After changing the workflow, push the change or start a new workflow run from `main`; re-running an older run uses its original workflow.
 
 In the repository's **Settings → Pages**, the deployment source is **GitHub Actions**. You can follow deployments or run the workflow manually from [Actions](https://github.com/EnginKisin/maptelabridge/actions/workflows/deploy.yml).
 
+### Custom domain on Cloudflare
+
+1. Deploy the relative-path build above.
+2. In the repository's **Settings → Pages → Custom domain**, save `maptelabridge.com` before pointing DNS to GitHub Pages. This project uses a custom Actions workflow, so a repository `CNAME` file is not required and would be ignored.
+3. In Cloudflare, open **maptelabridge.com → DNS → Records** and add these records with **DNS only** (gray cloud) and **TTL: Auto**:
+
+   | Type | Name | Content |
+   | --- | --- | --- |
+   | A | `@` | `185.199.108.153` |
+   | A | `@` | `185.199.109.153` |
+   | A | `@` | `185.199.110.153` |
+   | A | `@` | `185.199.111.153` |
+   | CNAME | `www` | `enginkisin.github.io` |
+
+   Replace any conflicting parking/default A, AAAA, or CNAME records for these same names; retain unrelated records such as email and verification records. The `www` target is the hostname only, without a protocol or repository path.
+4. Wait for the GitHub Pages DNS check and HTTPS certificate, then enable **Enforce HTTPS**. DNS propagation and HTTPS availability can take up to 24 hours. GitHub Pages redirects the configured `www` variant to the primary domain.
+5. Check that `https://maptelabridge.com/` loads the editors and that `https://www.maptelabridge.com/` redirects correctly. Add the new address to Google Search Console separately; the original URL-prefix property does not cover the custom domain.
+
+GitHub also recommends [verifying domain ownership in your account settings](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages). Follow the current [GitHub Pages domain instructions](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) and [Cloudflare DNS instructions](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/) if dashboard labels change.
+
+### Local preview and other hosts
+
 To preview the same build locally:
 
 ```sh
-VITE_BASE_PATH=/maptelabridge/ npm run build
-VITE_BASE_PATH=/maptelabridge/ npm run preview
+VITE_BASE_PATH=./ npm run build
+npm run preview
 ```
 
-Open `http://127.0.0.1:4173/maptelabridge/`. Workers, fonts, and other required files are included in the build. The app has no routes that need special server rewrite rules.
+Open `http://127.0.0.1:4173/`. Workers, fonts, and other required files are included in the build. The app has no routes that need special server rewrite rules.
 
-For another static host, run `npm run build` and publish the contents of `dist/`. The default Vite base path is `./`; set `VITE_BASE_PATH` if the host requires a different path. If you fork or rename the repository, update the path in the workflow and the live links in this README.
+For another static host, run `npm run build` and publish the contents of `dist/`. The default Vite base path is `./`; set `VITE_BASE_PATH` if the host requires a different path. If you fork or rename the repository, update the custom-domain settings, DNS targets, and live links in this README.
 
 Before a release, check the hosted address to make sure the editors load and Excel import/export works. See the [Vite static deployment guide](https://vite.dev/guide/static-deploy) for hosting instructions.
 
