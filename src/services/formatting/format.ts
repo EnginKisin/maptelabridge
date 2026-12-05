@@ -2,6 +2,7 @@ import type { PayloadFormat } from '../../models/workspace'
 import { parseXml } from '../validation/payload'
 
 export function formatXml(content: string): string {
+  content = content.replace(/^[ \t\r\n]+(?=<\?xml[ \t\r\n])/, '')
   const document = parseXml(content)
   const elements = Array.from(document.getElementsByTagName('*'))
   if (elements.some(element => element.hasAttribute('xml:space'))) return content

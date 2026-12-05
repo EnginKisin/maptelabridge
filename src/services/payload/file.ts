@@ -8,9 +8,9 @@ const fileTypes: Record<PayloadFormat, { extension: string; mimeType: string }> 
   'Plain Text': { extension: 'txt', mimeType: 'text/plain;charset=utf-8' },
 }
 
-export function payloadFileInfo(name: string, side: Side, format: PayloadFormat, date = new Date()) {
+export function payloadFileInfo(name: string, side: Side | null, format: PayloadFormat, date = new Date()) {
   const clean = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/[ .]+$/g, '').trim().slice(0, 100) || 'MaptelaBridge'
   const stamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   const { extension, mimeType } = fileTypes[format]
-  return { filename: `${clean}_${side}_${stamp}.${extension}`, mimeType }
+  return { filename: `${clean}${side ? `_${side}` : ''}_${stamp}.${extension}`, mimeType }
 }

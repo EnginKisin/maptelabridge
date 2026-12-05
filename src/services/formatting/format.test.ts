@@ -39,6 +39,37 @@ describe('Safe formatting', () => {
   it('pretty-prints compact element-only XML while preserving original tokens', () => {
     expect(formatXml('<?xml version="1.0"?><root><a x=\'&amp;\'>Ö</a><b/><c></c></root>')).toBe('<?xml version="1.0"?>\n<root>\n  <a x=\'&amp;\'>Ö</a>\n  <b/>\n  <c></c>\n</root>')
   })
+  it.each(['XML', 'IDoc XML'] as const)('repairs pasted whitespace before the declaration when formatting %s', format => {
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><root><value>İstanbul 😃</value></root>'
+    const expected = '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <value>İstanbul 😃</value>\n</root>'
+    for (const padding of ['\n', '\r\n\r\n', ' \t\r\n  ']) {
+      expect(validatePayload(padding + xml, format).state).toBe('invalid')
+      const formatted = formatPayload(padding + xml, format)
+      expect(formatted).toBe(expected)
+      expect(validatePayload(formatted, format).state).toBe('valid')
+    }
+  })
+  it.each([
+    '<p>Hello <b>world</b> !</p>',
+    '<root xml:space="preserve"><value> \t text  </value></root>',
+    '<root><value><![CDATA[ <tag>\r\n ]]></value></root>',
+    '<root>\r\n  <value>  text  </value>\r\n</root>\r\n',
+  ])('removes only the padding before the declaration while preserving XML content: %s', body => {
+    const xml = '<?xml version="1.0"?>' + body
+    expect(formatXml(' \n\t' + xml)).toBe(xml)
+  })
+  it('keeps valid document padding and XML stylesheet instructions unchanged', () => {
+    const xml = '\n <?xml-stylesheet type="text/xsl" href="style.xsl"?>\n<root/>\n'
+    expect(formatXml(xml)).toBe(xml)
+    expect(formatXml('\n <root/>\n')).toBe('\n <root/>\n')
+  })
+  it('still rejects misplaced declarations, non-XML whitespace and malformed XML', () => {
+    for (const xml of [
+      '\n<!--keep--><?xml version="1.0"?><root/>',
+      '\u00a0<?xml version="1.0"?><root/>',
+      '\n<?xml version="1.0"?><root><value></root>',
+    ]) expect(() => formatXml(xml)).toThrow()
+  })
   it.each([
     '<p>Hello <b>world</b> !</p>',
     '<root> <a/> </root>',

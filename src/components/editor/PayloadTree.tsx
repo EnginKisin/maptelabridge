@@ -10,10 +10,11 @@ import { IconButton } from '../layout/IconButton'
 const ROW_HEIGHT = 30
 const FRAGMENT_LIMIT = 32_000
 
-export function PayloadTree({ side, payload, discovery, onClose, onLocate }: {
-  side: Side; payload: Payload; discovery: FieldDiscovery; onClose: () => void; onLocate: (location: FieldLocation) => void
+export function PayloadTree({ side, payload, discovery, onClose, onLocate, label: customLabel, idPrefix = side }: {
+  side: Side; label?: string; idPrefix?: string; payload: Payload; discovery: FieldDiscovery; onClose: () => void; onLocate: (location: FieldLocation) => void
 }) {
-  const label = side === 'source' ? 'Source' : 'Target'
+  const label = customLabel || (side === 'source' ? 'Source' : 'Target')
+  const editorLabel = customLabel?.toLowerCase() || side
   const data = useMemo(() => buildPayloadTree(discovery.navigation), [discovery.navigation])
   const [expanded, setExpanded] = useState(() => new Set(data.roots))
   const [selected, setSelected] = useState(data.roots[0] ?? -1)
@@ -104,7 +105,7 @@ export function PayloadTree({ side, payload, discovery, onClose, onLocate }: {
   }
   const fragment = node ? payload.content.slice(node.location.start, Math.min(node.location.end, node.location.start + FRAGMENT_LIMIT)) : ''
   return <section className="payload-tree-inline" aria-label={`${label} tree view`} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() } }}>
-    <div className="tree-toolbar"><input ref={searchRef} className="tree-search" type="search" aria-label={`Filter ${side} tree fields`} placeholder="Find field or path…" value={query} disabled={!ready} onChange={event => {
+    <div className="tree-toolbar"><input ref={searchRef} className="tree-search" type="search" aria-label={`Filter ${editorLabel} tree fields`} placeholder="Find field or path…" value={query} disabled={!ready} onChange={event => {
       const next = event.target.value
       setQuery(next); setScrollTop(0)
       if (scrollRef.current) scrollRef.current.scrollTop = 0
@@ -112,11 +113,11 @@ export function PayloadTree({ side, payload, discovery, onClose, onLocate }: {
       setSelected(filtered.matches.values().next().value ?? data.roots[0] ?? -1)
     }} /><span aria-live="polite">{query.trim() ? `${search.matches.size} matches` : `${data.nodes.length.toLocaleString()} nodes`}</span><IconButton label="Expand all" disabled={!ready || !!query.trim()} onClick={() => setExpanded(new Set(data.nodes.flatMap((item, id) => item.children.length ? [id] : [])))}><UnfoldVertical /></IconButton><IconButton label="Collapse all" disabled={!ready || !!query.trim()} onClick={() => { setExpanded(new Set()); choose(data.roots[0]); if (scrollRef.current) scrollRef.current.scrollTop = 0; setScrollTop(0) }}><FoldVertical /></IconButton><IconButton label="Show field details" aria-pressed={detailsOpen} disabled={!ready} onClick={() => { setDetailsOpen(value => !value); requestAnimationFrame(() => choose(selectionRef.current, false)) }}><PanelRight /></IconButton></div>
     {ready ? <div className={`payload-tree-body ${detailsOpen ? 'with-details' : ''}`}>
-      <div ref={scrollRef} className="payload-tree-list" role="tree" aria-label={`${label} payload tree`} tabIndex={0} aria-activedescendant={positions.has(selected) && positions.get(selected)! >= start && positions.get(selected)! < end ? `${side}-tree-node-${selected}` : undefined} onFocus={event => { if (event.target === event.currentTarget && positions.has(selectionRef.current)) choose(selectionRef.current, false) }} onScroll={event => setScrollTop(event.currentTarget.scrollTop)} onKeyDown={onKeyDown}>
+      <div ref={scrollRef} className="payload-tree-list" role="tree" aria-label={customLabel ? `${label} tree` : `${label} payload tree`} tabIndex={0} aria-activedescendant={positions.has(selected) && positions.get(selected)! >= start && positions.get(selected)! < end ? `${idPrefix}-tree-node-${selected}` : undefined} onFocus={event => { if (event.target === event.currentTarget && positions.has(selectionRef.current)) choose(selectionRef.current, false) }} onScroll={event => setScrollTop(event.currentTarget.scrollTop)} onKeyDown={onKeyDown}>
         <div role="presentation" style={{ height: start * ROW_HEIGHT }} />
         {visible.slice(start, end).map(({ id, position, siblings }) => {
           const item = data.nodes[id], opened = !!search.included || expanded.has(id)
-          return <div key={id} id={`${side}-tree-node-${id}`} role="treeitem" aria-label={`${item.location.label}${item.occurrences > 1 ? ` (${item.occurrence} of ${item.occurrences})` : ''}`} aria-level={item.depth + 1} aria-posinset={position} aria-setsize={siblings} aria-expanded={item.children.length ? opened : undefined} aria-selected={selected === id} className={`payload-tree-row ${selected === id ? 'is-selected' : ''}`} style={{ paddingLeft: 6 + Math.min(item.depth, 12) * 15 }} onClick={() => choose(id)} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('button')) onLocate(item.location) }}>
+          return <div key={id} id={`${idPrefix}-tree-node-${id}`} role="treeitem" aria-label={`${item.location.label}${item.occurrences > 1 ? ` (${item.occurrence} of ${item.occurrences})` : ''}`} aria-level={item.depth + 1} aria-posinset={position} aria-setsize={siblings} aria-expanded={item.children.length ? opened : undefined} aria-selected={selected === id} className={`payload-tree-row ${selected === id ? 'is-selected' : ''}`} style={{ paddingLeft: 6 + Math.min(item.depth, 12) * 15 }} onClick={() => choose(id)} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('button')) onLocate(item.location) }}>
             {item.children.length ? <button type="button" tabIndex={-1} className="tree-expander" aria-label={`${opened ? 'Collapse' : 'Expand'} ${item.location.label}`} disabled={!!search.included} onClick={event => { event.stopPropagation(); toggle(id) }}>{opened ? <ChevronDown /> : <ChevronRight />}</button> : <span className="tree-expander-placeholder" />}
             <span className="tree-node-label" title={item.location.label}>{item.location.label || '""'}{item.occurrences > 1 && <small> [{item.occurrence}]</small>}</span><span className="tree-node-kind">{item.location.kind}</span><span className="tree-node-preview">{treeNodePreview(item, payload.content)}</span>
           </div>
@@ -124,9 +125,9 @@ export function PayloadTree({ side, payload, discovery, onClose, onLocate }: {
         <div role="presentation" style={{ height: Math.max(0, visible.length - end) * ROW_HEIGHT }} />
         {!visible.length && <p className="tree-empty">No fields match your search.</p>}
       </div>
-      {detailsOpen && <section className="payload-tree-details" aria-label="Selected tree field">{node ? <><h3>Raw fragment · {node.location.kind}</h3><pre data-testid={`${side}-tree-fragment`}>{fragment}</pre>{node.location.end - node.location.start > FRAGMENT_LIMIT && <p className="tree-fragment-note">Preview limited to 32,000 characters. Open the field in the editor to inspect all content.</p>}</> : <p>Select a field to inspect it.</p>}</section>}
+      {detailsOpen && <section className="payload-tree-details" aria-label="Selected tree field">{node ? <><h3>Raw fragment · {node.location.kind}</h3><pre data-testid={`${idPrefix}-tree-fragment`}>{fragment}</pre>{node.location.end - node.location.start > FRAGMENT_LIMIT && <p className="tree-fragment-note">Preview limited to 32,000 characters. Open the field in the editor to inspect all content.</p>}</> : <p>Select a field to inspect it.</p>}</section>}
     </div> : <div className="tree-empty tree-unavailable" role="status">{message}</div>}
-    <div className="tree-footer"><div className="tree-selected-path"><code data-testid={`${side}-tree-selected-path`} title={node?.location.path}>{node?.location.path || 'Select a field'}</code><IconButton label="Copy selected field path" disabled={!node} onClick={() => void copyPath()}>{copyState === 'copied' ? <Check /> : <Copy />}</IconButton></div><div><button className="button small" aria-label={`Show ${side} code view`} onClick={onClose}><Code2 />Code</button><button className="button primary small" disabled={!ready || !node || !positions.has(selected)} onClick={() => node && onLocate(node.location)}><Crosshair />Show in editor</button></div></div>
+    <div className="tree-footer"><div className="tree-selected-path"><code data-testid={`${idPrefix}-tree-selected-path`} title={node?.location.path}>{node?.location.path || 'Select a field'}</code><IconButton label="Copy selected field path" disabled={!node} onClick={() => void copyPath()}>{copyState === 'copied' ? <Check /> : <Copy />}</IconButton></div><div><button className="button small" aria-label={`Show ${editorLabel} code view`} onClick={onClose}><Code2 />Code</button><button className="button primary small" disabled={!ready || !node || !positions.has(selected)} onClick={() => node && onLocate(node.location)}><Crosshair />Show in editor</button></div></div>
     {copyState === 'failed' && <p className="tree-copy-error" role="alert">Clipboard is unavailable. Select and copy the path above.</p>}
   </section>
 }

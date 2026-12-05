@@ -1,27 +1,30 @@
 # MaptelaBridge
 
-**Integration Mapping Workspace**
+**Payload Editor & Mapping Workspace**
 
 [Open MaptelaBridge](https://enginkisin.github.io/maptelabridge/)
 
-MaptelaBridge is a browser-based tool for technical business analysts and integration developers. It helps teams compare source and target payloads, write field mappings, and record analysis notes in one compact workspace.
+MaptelaBridge is a browser-based tool for inspecting and editing payloads and documenting integrations. Use **Editor** for JSON, XML, IDoc, text, and SQL, or switch to **Mapping** to compare source and target payloads, write field mappings, and record analysis notes.
 
 During an integration meeting, you can keep both payloads on screen and document how their fields should connect. Save the whole analysis in one Excel file, then import the same file later to continue your work.
 
 MaptelaBridge is an analysis and documentation tool. It does not send API requests, run SQL, or transform business data.
 
-![MaptelaBridge workspace](docs/images/workspace.png)
+![Editor with two independent payloads](docs/images/editor.png)
 
 ## Main features
 
-- **Side-by-side editors:** View and edit Source Request and Target Request together with Monaco Editor.
+- **Two independent work modes:** Editor has its own documents; Mapping has separate source and target payloads, field mappings, and analysis notes. Each mode keeps its own content while you work. The app remembers only your last mode.
+- **Document editor:** Inspect one document in a full-width editor or enable Split view for two independent documents side by side. Each pane has its own format, validation, tree navigation, and file download. Drag the divider to resize the panes; closing Split view keeps the second document in memory.
+- **Text comparison in Editor:** In Split view, choose Show differences to compare both payloads with removed/added lines and changed characters, synchronized scrolling, and previous/next navigation. All formats work, including invalid JSON or XML. Whitespace is included; edits update the open documents immediately.
+- **Mapping editors:** View and edit Source Request and Target Request together with Monaco Editor.
 - **Mapping review:** Mark each mapping as Draft, Needs clarification, or Completed; filter by review status and save the states in Excel.
 - **Analysis report:** Preview the complete integration analysis and print or save a PDF with integration details, mappings, review states, notes, and both payloads.
 - **Supported formats:** JSON, XML, SAP IDoc XML, Plain Text, and SQL.
-- **Editor tools:** Syntax highlighting, line numbers, folding, find/replace, word wrap, copy, file loading, and formatting. Word wrap is enabled by default in both editors, so long lines fit the editor width without changing the payload. Use the word wrap icon to turn it off or back on.
-- **Raw payload downloads:** Download source and target as `.json`, `.xml`, `.sql`, or `.txt` files in UTF-8, preserving the current text.
+- **Editor tools:** Syntax highlighting, line numbers, folding, find/replace, word wrap, copy, file loading, and formatting. Word wrap is enabled by default. In regular editors, use the word wrap icon to turn it off or back on. The comparison view wraps long lines automatically.
+- **Raw payload downloads:** Download either Editor document or a Mapping source/target payload as `.json`, `.xml`, `.sql`, or `.txt` files in UTF-8, preserving the current text.
 - **Payload tree:** Inspect JSON, XML, and IDoc XML fields, types, and value previews in a searchable tree. Open the selected node in the existing editor.
-- **Compact layout:** Resize the editors, change the height of the analysis panel, hide the bottom panel, or expand one editor.
+- **Compact layout:** Resize side-by-side editors. In Mapping, also resize or hide the analysis panel, or expand one payload editor.
 - **Field Mapping:** Add, edit, delete, filter, and reorder rows. Set transformation rules, required fields, default values, and descriptions.
 - **Field discovery and matching:** Find fields in JSON/XML/IDoc payloads, select a source and target to create one mapping row, or add fields on one side individually or in a group.
 - **Missing-field warnings:** See which mapping paths are no longer in the payload. Your mapping rows and notes are kept.
@@ -36,7 +39,7 @@ MaptelaBridge is an analysis and documentation tool. It does not send API reques
 | --- | --- |
 | React and TypeScript | Application interface and data types |
 | Vite | Development server and production build |
-| Monaco Editor | Source and target code editors |
+| Monaco Editor | Payload editors and editable text comparison |
 | ExcelJS and JSZip | Excel import/export and text handling |
 | saxes | XML field discovery in a background worker |
 | Lucide React | Interface icons |
@@ -73,6 +76,16 @@ Open the address printed by Vite. It is normally `http://127.0.0.1:5173`.
 
 ## How to use MaptelaBridge
 
+The first visit opens **Editor**, with one blank document. Paste or load a file, choose its format, and use the formatting, validation, and tree tools to inspect it. **Split view** opens a second blank document alongside it, without document tabs or source/target roles. **Download** saves a pane’s document; Ctrl / ⌘ + S saves the active document in its selected format. Closing the second pane keeps its content, editor history, and bookmarks until the page is closed. **Workspace options (⋯) → New document** starts over in the active pane after confirmation.
+
+In Split view, **Show differences** opens an editable text comparison. Red marks removed content on the left; green marks added content on the right. The summary separates **change groups**, **added lines**, and **removed lines**. Two consecutive inserted lines count as one group and two added lines. Replacing one line counts as one removed line and one added line. This counts text lines in JSON, XML, IDoc XML, Plain Text, and SQL; wrapped rows do not add to the count. Use **Previous difference** and **Next difference** to move between groups. Both panes scroll together. Leading/trailing whitespace and indentation count as differences. If only line endings differ, a message explains that distinction. Edit either side directly to update the differences as you type. Both views share the same documents and undo history; Ctrl / ⌘ + S downloads the current text of the focused side, and Ctrl / ⌘ + Enter formats it. **Close comparison** returns to the regular editors with your changes, bookmarks, and tree views intact. These comparison controls are available only in Editor.
+
+![Editable text comparison with change-group and line counts](docs/images/comparison.png)
+
+Choose **Mapping** at the top when you need to document an integration. It has its own source and target payloads; the standalone Editor documents are separate. Editing, clearing, importing, or saving in one mode does not change content in the other. Your last mode is restored on your next visit when browser storage is available.
+
+In Mapping:
+
 1. Enter an integration name and the names of the Source and Target systems.
 2. Paste or load a payload into each editor. Choose the correct format for each side.
 3. Add mapping rows manually, or open **Fields**, select a source field and its target counterpart, and choose **Match fields**.
@@ -81,9 +94,13 @@ Open the address printed by Vite. It is normally `http://127.0.0.1:5173`.
 6. Select **Export Excel** to download the full analysis.
 7. Use **Import Excel** to open a saved MaptelaBridge workbook later.
 
-The app starts with anonymous sample payloads, mappings, and notes. The integration and system names start empty, with **Untitled integration**, **Source System**, and **Target System** as placeholders; enter your own names directly. Click **Sample data** to clear the example and start a blank workspace. New Workspace and Clear Workspace are also available in the workspace menu.
+![Mapping workspace with source and target payloads](docs/images/workspace.png)
 
-**Excel is your save file.** The app keeps your work in memory only. Export it before you refresh or close the tab. After edits, the app asks the browser to show a leave-page warning, but browser behavior can vary. Make sure the download finishes and keep the file.
+Excel import/export and analysis reports belong to Mapping. Ctrl / ⌘ + S exports the complete mapping workspace there; it downloads the active standalone document in Editor. Excel exports contain only the mapping workspace.
+
+**Editor** starts with blank documents; **Mapping** starts with anonymous sample payloads, mappings, and notes. The integration and system names start empty, with **Untitled integration**, **Source System**, and **Target System** as placeholders; enter your own names directly. Click **Sample data** to clear the example and start a blank workspace. New Workspace and Clear Workspace are also available in the workspace menu.
+
+**Save each mode separately.** The app keeps your work in memory only. Download each Editor document and export the Mapping workspace to Excel before you refresh or close the tab. Unsaved edits in either mode trigger the leave-page warning, including when you are viewing the other mode. Browser behavior can vary; make sure each download finishes and keep the files.
 
 Before an import replaces your current work, MaptelaBridge checks the file and asks for confirmation. An invalid import does not replace the workspace.
 
@@ -104,43 +121,45 @@ Open **Shortcuts & help** from the workspace menu or the help icon to view the i
 | Action | Windows / Linux | Mac |
 | --- | --- | --- |
 | Format the active payload editor | Ctrl + Enter | ⌘ + Enter |
-| Export the workspace to Excel | Ctrl + S | ⌘ + S |
+| Download document (Editor) / export Excel (Mapping) | Ctrl + S | ⌘ + S |
 | Find text in the editor | Ctrl + F | ⌘ + F |
 | Open replace in the editor | Ctrl + H | ⌘ + Option + F |
+| Toggle a temporary bookmark (regular editors) | Ctrl + F2 | ⌘ + F2 |
+| Next / previous bookmark (regular editors) | F2 / Shift + F2 | F2 / Shift + F2 |
 | Close a dialog or menu | Escape | Escape |
 
-On Mac, `⌘` means Command. Find and replace apply to the focused payload editor.
+On Mac, `⌘` means Command. Format, find, and replace apply to the focused payload editor, including either side of a comparison. In Editor, save downloads only the active document; in Mapping, it exports the entire mapping workspace. Temporary-bookmark shortcuts are available in regular editors, rather than the comparison panes.
 
 | Control | Action |
 | --- | --- |
 | Drag a divider | Resize the editors or the bottom panel |
-| Double-click a divider | Reset its position |
-| Arrow keys on a focused divider | Resize with the keyboard |
+| Double-click a regular-editor or analysis-panel divider | Reset its position |
+| Arrow keys on a focused regular-editor or analysis-panel divider | Resize with the keyboard; Home/End move to its limits |
 | Double-click a mapping text cell | Open a larger text editor |
 
 The help window also includes a **GitHub** link to the source code and **Feedback / Report an issue** to submit bugs or feature requests through GitHub Issues. Both links open in a new tab.
 
 ### Finding fields, errors, and bookmarks
 
-A compact bar above each editor shows the field path at the cursor for JSON, XML, and IDoc XML. Click the path to copy it. JSON paths include the current array index (for example, `items[1].id`); XML paths retain namespace prefixes and use `@` for attributes. SQL and plain text support bookmarks but do not have structural field paths.
+A compact bar above each regular editor shows the field path at the cursor for JSON, XML, and IDoc XML. Click the path to copy it. JSON paths include the current array index (for example, `items[1].id`); XML paths retain namespace prefixes and use `@` for attributes. SQL and plain text support bookmarks but do not have structural field paths.
 
 Use the crosshair beside a Source Field or Target Field in the mapping table to locate and highlight it in the corresponding payload. JSON `[]` paths can match multiple array items; repeated XML elements can also have multiple matches. Use the previous/next occurrence buttons to cycle through them. Invalid payloads must be fixed before structural navigation is available. Field indexing runs with discovery in a local worker and is bounded to 20 million characters, 50,000 locations, 128 levels of nesting, and 2,048 characters per field path; reaching a limit leaves manual editing available.
 
 Click an **Invalid JSON / XML** message below an editor to focus the reported error location.
 
-Use the bookmark button above an editor, or click an empty line-decoration area beside a line number, to toggle a temporary bookmark. Previous/next buttons cycle through bookmarks, and the clear button removes all bookmarks in that editor. Keyboard shortcuts while the editor is focused: **Ctrl / ⌘ + F2** toggles a bookmark, **F2** goes to the next, and **Shift + F2** goes to the previous. The editor context menu also includes these actions and **Copy field path**.
+In regular editors, use the bookmark button above the code, or click an empty line-decoration area beside a line number, to toggle a temporary bookmark. Previous/next buttons cycle through bookmarks, and the clear button removes all bookmarks in that editor. Keyboard shortcuts while the editor is focused: **Ctrl / ⌘ + F2** toggles a bookmark, **F2** goes to the next, and **Shift + F2** goes to the previous. The editor context menu also includes these actions and **Copy field path**.
 
-Bookmarks move with their lines during edits. Replacing a whole payload, formatting it, importing Excel, or opening/clearing a workspace clears temporary bookmarks. Paths, highlights, and bookmarks do not modify payload text or mark the workspace as unsaved. Bookmarks and navigation state are not saved in Excel or PDF.
+Bookmarks move with their lines during edits. Replacing a whole payload, formatting it, importing Excel, or opening/clearing a workspace clears temporary bookmarks. Paths, highlights, and bookmarks do not modify payload text or mark the workspace as unsaved. Bookmarks and navigation state are not saved in Excel or PDF. Existing bookmark marks remain visible during comparison, and both views share the same undo history; use the regular editor to toggle or navigate temporary bookmarks.
 
 ### Payload files and tree view
 
-Use **Download source payload** or **Download target payload** in the upper-right corner of each editor header to download the current payload directly. JSON uses `.json`, XML and IDoc XML use `.xml`, SQL uses `.sql`, and plain text uses `.txt`. Filenames include the integration name (or system name), source/target side, and local date. Downloads use UTF-8 without formatting or validation; existing line endings, whitespace, duplicate JSON keys, number text, and XML declarations stay as entered. If an XML declaration specifies another encoding, it is preserved as text; the downloaded bytes are still UTF-8. A raw download saves one payload; export Excel to save the complete workspace.
+In Editor, use **Download payload** or **Download second payload** in a pane header; Ctrl / ⌘ + S downloads the active document, including while comparing. In Mapping, use **Download source payload** or **Download target payload** in a payload header. JSON uses `.json`, XML and IDoc XML use `.xml`, SQL uses `.sql`, and plain text uses `.txt`. Editor filenames use `Payload` or `Payload_right` and the local date. Mapping filenames include the integration name (or system name), source/target side, and local date. Downloads use UTF-8 without formatting or validation; existing line endings, whitespace, duplicate JSON keys, number text, and XML declarations stay as entered. If an XML declaration specifies another encoding, it is preserved as text; the downloaded bytes are still UTF-8. A raw download saves one payload. In Editor it marks only that document as saved; in Mapping it does not mark the workspace as saved. Export Excel to save the complete mapping workspace, and download Editor documents separately.
 
-The **tree icon beside Format** switches that editor between code and **Source tree view** or **Target tree view**. The other editor stays available. Click the same icon or **Code** to return without losing undo history or bookmarks. Expand or collapse branches, search field names/paths, and inspect node types and value previews. Use **Show field details** to open a raw-fragment pane when needed. Duplicate JSON keys and repeated XML siblings stay separate. Numeric previews retain the original number text. XML attributes and CDATA/text previews are included; namespace declarations remain visible in the raw editor rather than separate field nodes.
+The **tree icon beside Format** switches a regular editor between code and tree view: **Payload tree view** or **Second payload tree view** in Editor, and **Source tree view** or **Target tree view** in Mapping. The other editor stays available. Click the same icon or **Code** to return without losing undo history or bookmarks. Expand or collapse branches, search field names/paths, and inspect node types and value previews. Use **Show field details** to open a raw-fragment pane when needed. Duplicate JSON keys and repeated XML siblings stay separate. Numeric previews retain the original number text. XML attributes and CDATA/text previews are included; namespace declarations remain visible in the raw editor rather than separate field nodes.
 
 Select a node and choose **Show in editor**, double-click a node, or press **Enter** in the tree to locate that exact occurrence in the text editor. Arrow keys navigate and expand/collapse branches; Home/End move to the first/last visible node. Large trees render a window of rows so expanding many nodes does not create thousands of DOM elements at once. Raw fragment previews stop at 32,000 characters; the editor and downloads retain the complete content.
 
-Tree view uses the same local index limits as field navigation and requires valid JSON/XML/IDoc XML. SQL and plain text keep their text editors and raw download support. Opening a tree or downloading a payload does not change the analysis or mark the workspace as saved.
+Tree view uses the same local index limits as field navigation and requires valid JSON/XML/IDoc XML. SQL and plain text keep their text editors and raw download support. Opening a tree does not change payload text or save work. Downloading an Editor document marks only that document as saved; a Mapping payload download leaves the workspace save state unchanged.
 
 ### Transformation rules
 
@@ -242,6 +261,7 @@ All payload processing happens in your browser. MaptelaBridge does not send payl
 - No backend, database, accounts, authentication, or cloud storage.
 - No analytics or telemetry.
 - No payload storage in `localStorage`, `sessionStorage`, or IndexedDB.
+- Only the last work mode (`editor` or `mapping`) is stored in `localStorage`; documents, mappings, notes, and integration details stay in memory.
 - No remote JSON schema requests or external entity loading.
 - SQL is text only and is never executed.
 
@@ -251,7 +271,7 @@ Libraries are downloaded during installation. A static host serves the app's fil
 
 JSON formatting changes spacing outside strings. It keeps large number values as written, duplicate keys, `-0`, exponent notation, and string escapes.
 
-XML formatting is careful about text content. It only adds indentation to compact XML that is safe to format. Existing whitespace, mixed text and elements, CDATA, or `xml:space` can cause the formatter to keep the original text. DTD and entity declarations are not supported for XML parsing.
+XML formatting is careful about text content. Format removes pasted spaces, tabs, or blank lines before an XML declaration so that `<?xml ...?>` starts the document. This applies to XML and IDoc XML in both Editor and Mapping; pasting or downloading alone does not change the text. It only adds indentation to compact XML that is safe to format. Existing whitespace inside the document, mixed text and elements, CDATA, or `xml:space` can cause the formatter to keep the remaining text as entered. DTD and entity declarations are not supported for XML parsing.
 
 Plain Text and SQL stay as entered. The app does not convert JSON to XML or XML to JSON.
 
@@ -272,7 +292,7 @@ You can also set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromi
 
 Tests cover JSON/XML formatting, invalid payloads, field discovery, selected source-to-target pairs, duplicate prevention, mapping row limits, missing-field review, Unicode, long text, formula-like content, and Excel export/import round trips. A round trip means exporting a workspace and importing it again without losing its analysis data.
 
-Browser tests cover 1366×768 and 1920×1080 layouts, light/dark themes, panel resizing, mapping edits, field selection and matching, closing an unconfirmed selection, file loading, clipboard copy, confirmations, and real Excel downloads and imports, including matched field pairs. They also check for browser errors and unwanted external requests in the workspace test.
+Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover edits, field selection and matching, closing unconfirmed selections, file loading, clipboard copy, confirmations, and real Excel downloads and imports. Tests also check for browser errors and unwanted external requests in the workspace test.
 
 Local browser checks have been run with Chromium. Firefox and Safari have not yet been tested.
 
@@ -303,22 +323,25 @@ Monaco adds a large JavaScript bundle. It is included locally so the editor does
 ```text
 src/
   components/
-    editor/          Source and target editors
+    editor/          Payload editors, tree view, and editable text comparison
     layout/          Dialogs and shared buttons
     mapping/         Mapping table and field review
     notes/           Analysis notes editor
+    report/          Printable analysis report
   hooks/             Panel resizing and field discovery state
   models/            Workspace types, formats, rules, and sample data
   services/
     discovery/       Field scanning and path checks
     excel/           Workbook format, text handling, and workers
     formatting/      JSON/XML formatting
+    navigation/      Field locations, tree data, and source positions
+    payload/         Raw payload download filenames and types
     validation/      Payload syntax checks
   styles/            Layout and theme styles
 tests/e2e/           Browser tests
 ```
 
-`App` manages workspace data. Excel, discovery, formatting, and validation code are separate from the interface.
+`App` manages independent Editor documents and Mapping workspace data. Excel, discovery, formatting, and validation code are separate from the interface.
 
 ## Static hosting and GitHub Pages
 
