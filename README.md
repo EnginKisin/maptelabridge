@@ -76,13 +76,15 @@ Open the address printed by Vite. It is normally `http://127.0.0.1:5173`.
 
 ## How to use MaptelaBridge
 
-The first visit opens **Editor**, with one blank document. Paste or load a file, choose its format, and use the formatting, validation, and tree tools to inspect it. **Split view** opens a second blank document alongside it, without document tabs or source/target roles. **Download** saves a pane’s document; Ctrl / ⌘ + S saves the active document in its selected format. Closing the second pane keeps its content, editor history, and bookmarks until the page is closed. **Workspace options (⋯) → New document** starts over in the active pane after confirmation.
+When you open the app, it restores your last selected work mode when browser storage is available. For example, leaving the app in **Mapping** makes the next visit open **Mapping**. If there is no saved preference, or browser storage is unavailable, it opens **Editor**. Use the mode buttons at the top to choose either workspace.
+
+In **Editor**, start with one blank document. Paste or load a file, choose its format, and use the formatting, validation, and tree tools to inspect it. **Split view** opens a second blank document alongside it, without document tabs or source/target roles. **Download** saves a pane’s document; Ctrl / ⌘ + S saves the active document in its selected format. Closing the second pane keeps its content, editor history, and bookmarks until the page is closed. **Workspace options (⋯) → New document** starts over in the active pane after confirmation.
 
 In Split view, **Show differences** opens an editable text comparison. Red marks removed content on the left; green marks added content on the right. The summary separates **change groups**, **added lines**, and **removed lines**. Two consecutive inserted lines count as one group and two added lines. Replacing one line counts as one removed line and one added line. This counts text lines in JSON, XML, IDoc XML, Plain Text, and SQL; wrapped rows do not add to the count. Use **Previous difference** and **Next difference** to move between groups. Both panes scroll together. Leading/trailing whitespace and indentation count as differences. If only line endings differ, a message explains that distinction. Edit either side directly to update the differences as you type. Both views share the same documents and undo history; Ctrl / ⌘ + S downloads the current text of the focused side, and Ctrl / ⌘ + Enter formats it. **Close comparison** returns to the regular editors with your changes, bookmarks, and tree views intact. These comparison controls are available only in Editor.
 
 ![Editable text comparison with change-group and line counts](docs/images/comparison.png)
 
-Choose **Mapping** at the top when you need to document an integration. It has its own source and target payloads; the standalone Editor documents are separate. Editing, clearing, importing, or saving in one mode does not change content in the other. Your last mode is restored on your next visit when browser storage is available.
+Use **Mapping** to document an integration. It has its own source and target payloads; the standalone Editor documents are separate. Editing, clearing, importing, or saving in one mode does not change content in the other.
 
 In Mapping:
 
