@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankWorkspace, newMapping, sampleWorkspace } from '../../models/workspace'
 import { exportWorkbook, importWorkbook } from '../excel/workbook'
 import { discoverFields, DISCOVERY_LIMITS } from './discover'
-import { addDiscoveredFields, fieldPresence, matchDiscoveredFields, unmappedFields } from './reconcile'
+import { addDiscoveredFields, fieldPresence, matchDiscoveredFields, matchDiscoveredFieldPairs, unmappedFields } from './reconcile'
 import { canonicalPath } from './paths'
 
 describe('JSON field discovery', () => {
@@ -104,17 +104,48 @@ describe('Conservative reconciliation', () => {
     expect(matchDiscoveredFields(added, discoveries, 'warehouseCode', 'Order.WarehouseCode')).toBe(added)
     expect(original).toEqual(snapshot)
   })
-  it('rejects stale, missing or already mapped selections on either side', () => {
+  it('rejects stale or missing selections and canonical duplicate pairs', () => {
     const discoveries = { source: discoverFields('{"items":[{"id":1}]}', 'JSON'), target: discoverFields('{"id":1}', 'JSON') }
-    const rows = [{ ...newMapping(), source: 'items[0].id' }]
+    const rows = [{ ...newMapping(), source: 'items[0].id', target: '["id"]' }]
     expect(matchDiscoveredFields(rows, discoveries, 'items[].id', 'id')).toBe(rows)
-    const targetRows = [{ ...newMapping(), target: '["id"]' }]
-    expect(matchDiscoveredFields(targetRows, discoveries, 'items[].id', 'id')).toBe(targetRows)
     const empty: typeof rows = []
     expect(matchDiscoveredFields(empty, discoveries, '', 'id')).toBe(empty)
     expect(matchDiscoveredFields(empty, discoveries, 'items[].id', 'removed')).toBe(empty)
     expect(matchDiscoveredFields(empty, { ...discoveries, target: { ...discoveries.target, state: 'pending' } }, 'items[].id', 'id')).toBe(empty)
     expect(matchDiscoveredFields(empty, { ...discoveries, source: { ...discoveries.source, state: 'limited' } }, 'items[].id', 'id')).toHaveLength(1)
+  })
+  it('adds a prepared batch in order, permits field reuse, and preserves existing analysis', () => {
+    const rows = [{ ...newMapping(), source: 'id', target: 'code', description: 'Keep this decision', rule: 'Lookup' as const }]
+    const before = structuredClone(rows)
+    const discoveries = { source: discoverFields('{"id":1,"name":"A"}', 'JSON'), target: discoverFields('{"code":1,"label":"A"}', 'JSON') }
+    const added = matchDiscoveredFieldPairs(rows, discoveries, [{ source: 'id', target: 'label' }, { source: 'name', target: 'code' }])
+    expect(added).toHaveLength(3)
+    expect(added[0]).toBe(rows[0])
+    expect(added.slice(1).map(({ source, target, rule, reviewStatus }) => ({ source, target, rule, reviewStatus }))).toEqual([
+      { source: 'id', target: 'label', rule: 'Direct', reviewStatus: 'Draft' },
+      { source: 'name', target: 'code', rule: 'Direct', reviewStatus: 'Draft' },
+    ])
+    expect(new Set(added.map(row => row.id)).size).toBe(3)
+    expect(rows).toEqual(before)
+  })
+  it('rejects the whole batch for duplicate or unavailable pairs without saving a prefix', () => {
+    const rows = [{ ...newMapping(), source: 'items[0].id', target: '["id"]' }]
+    const discoveries = { source: discoverFields('{"items":[{"id":1}],"name":"A"}', 'JSON'), target: discoverFields('{"id":1,"label":"A"}', 'JSON') }
+    const first = { source: 'name', target: 'label' }
+    expect(matchDiscoveredFieldPairs(rows, discoveries, [first, first])).toBe(rows)
+    expect(matchDiscoveredFieldPairs(rows, discoveries, [first, { source: 'items[].id', target: 'id' }])).toBe(rows)
+    expect(matchDiscoveredFieldPairs(rows, discoveries, [first, { source: 'removed', target: 'label' }])).toBe(rows)
+    expect(matchDiscoveredFieldPairs(rows, discoveries, [first, { source: 'name', target: 'removed' }])).toBe(rows)
+    expect(matchDiscoveredFieldPairs(rows, { ...discoveries, source: { ...discoveries.source, state: 'pending' } }, [first])).toBe(rows)
+    expect(matchDiscoveredFieldPairs(rows, { ...discoveries, target: { ...discoveries.target, state: 'invalid' } }, [first])).toBe(rows)
+    expect(matchDiscoveredFieldPairs(rows, discoveries, [])).toBe(rows)
+    expect(rows).toHaveLength(1)
+  })
+  it('enforces batch capacity before adding any mappings', () => {
+    const rows = Array.from({ length: 9_999 }, newMapping)
+    const discoveries = { source: discoverFields('{"id":1}', 'JSON'), target: discoverFields('{"code":1,"other":2}', 'JSON') }
+    expect(() => matchDiscoveredFieldPairs(rows, discoveries, [{ source: 'id', target: 'code' }, { source: 'id', target: 'other' }])).toThrow('10,000')
+    expect(rows).toHaveLength(9_999)
   })
   it('allows a pair in the last available row and rejects exceeding the limit', () => {
     const rows = Array.from({ length: 9_999 }, newMapping)

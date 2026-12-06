@@ -26,7 +26,7 @@ MaptelaBridge is an analysis and documentation tool. It does not send API reques
 - **Payload tree:** Inspect JSON, XML, and IDoc XML fields, types, and value previews in a searchable tree. Open the selected node in the existing editor.
 - **Compact layout:** Resize side-by-side editors. In Mapping, also resize or hide the analysis panel, or expand one payload editor.
 - **Field Mapping:** Add, edit, delete, filter, and reorder rows. Set transformation rules, required fields, default values, and descriptions.
-- **Field discovery and matching:** Find fields in JSON/XML/IDoc payloads, select a source and target to create one mapping row, or add fields on one side individually or in a group.
+- **Field discovery and matching:** Browse grouped JSON/XML/IDoc fields with example values, select source–target pairs, review them, and add multiple mappings together. Inspect full field samples, reuse existing fields, or add one-sided mappings through More actions.
 - **Missing-field warnings:** See which mapping paths are no longer in the payload. Your mapping rows and notes are kept.
 - **Analysis Notes:** Write decisions, requirements, and open questions in a simple text area.
 - **Excel import/export:** Save and restore the complete analysis with one `.xlsx` file containing four sheets.
@@ -88,7 +88,7 @@ In Mapping:
 
 1. Enter an integration name and the names of the Source and Target systems.
 2. Paste or load a payload into each editor. Choose the correct format for each side.
-3. Add mapping rows manually, or open **Fields**, select a source field and its target counterpart, and choose **Match fields**.
+3. Add mapping rows manually, or open **Fields**, choose a source field and its target, and add the matches together.
 4. Review Source Field and Target Field. Add the rule, review status, required flag, default value, and description.
 5. Write your decisions and open questions in **Analysis Notes**.
 6. Select **Export Excel** to download the full analysis.
@@ -126,9 +126,13 @@ Open **Shortcuts & help** from the workspace menu or the help icon to view the i
 | Open replace in the editor | Ctrl + H | ⌘ + Option + F |
 | Toggle a temporary bookmark (regular editors) | Ctrl + F2 | ⌘ + F2 |
 | Next / previous bookmark (regular editors) | F2 / Shift + F2 | F2 / Shift + F2 |
-| Close a dialog or menu | Escape | Escape |
+| Close the top dialog or menu; unsaved matches ask for confirmation | Escape | Escape |
+| Move between dialog controls | Tab / Shift + Tab | Tab / Shift + Tab |
+| Activate a focused button or field group | Enter / Space | Enter / Space |
 
 On Mac, `⌘` means Command. Format, find, and replace apply to the focused payload editor, including either side of a comparison. In Editor, save downloads only the active document; in Mapping, it exports the entire mapping workspace. Temporary-bookmark shortcuts are available in regular editors, rather than the comparison panes.
+
+Save and format shortcuts are paused while a dialog is open. In **Fields**, use Tab / Shift + Tab to move between controls and Enter or Space to select a focused field or open/close a group. Selecting a target adds its pair to **Matches to add**; use **Add N mappings** to apply the list. Escape closes a field sample first, or asks before discarding unsaved matches when closing Fields.
 
 | Control | Action |
 | --- | --- |
@@ -179,20 +183,30 @@ The **Transformation Rule** column records how a source value should become a ta
 
 MaptelaBridge scans JSON, XML, and IDoc XML after you stop typing for about 500 ms. The scan runs in a background worker in your browser. A newer edit cancels the previous scan.
 
-Open **Field Mapping → Fields** to review the results:
+Open **Field Mapping → Fields** to match fields:
 
-1. Choose **Source** or **Target**.
-2. Use the search box to filter field paths.
-3. Choose **Select** beside a field. If its counterpart has not been selected, the window switches to the other side so you can select it.
-4. Review the selected source and target, then choose **Match fields** to add them together in one mapping row. Click either selected path to choose a different field before matching.
+1. Browse the grouped source fields on the left and choose one. It is highlighted, and the prompt shows its full path.
+2. Choose its target on the right. The pair appears immediately in **Matches to add**. Focus returns to the source search so you can select the next pair. No extra preparation button is needed.
+3. Review the list. A pair's pencil button lets you choose replacement fields and **Save changes**; **Cancel edit** retains the original pair. The trash button removes a pair.
+4. Choose **Add N mappings** to add the list to the mapping table in its displayed order. Selecting fields and building the list do not change the table until this step.
 
-For example, select source `warehouseCode` and target `Order.WarehouseCode`, then choose **Match fields** to create `warehouseCode → Order.WarehouseCode` in a single row. Selecting fields alone does not change the mapping table.
+Each side has an independent search. Change your selected source before choosing a target, or use **Cancel selection** to start again. Target fields become selectable after choosing a source, so each pair is explicit.
 
-After matching, both fields leave the unmapped lists and the selection clears for the next pair. Existing mapping rows keep their rules, descriptions, and other details. Closing the window without choosing **Match fields** discards the pending selection.
+Fields include a short example value. JSON examples retain the original token text, including large numbers, `-0`, empty strings, and escapes. XML/IDoc examples show element text or attribute content; mixed content is shown as a snippet. The eye button opens the full original field content in a read-only window. Arrays and repeated XML fields use the first occurrence and show how many occurrences were indexed.
 
-To add fields on one side only, use **Add** for one field, **Add all** for all new fields on that side, or **Add filtered** for the search results. The other side stays empty until you fill it in manually.
+Nested paths form collapsible groups such as `customer`, `customer.address`, and `items[]`. Each side has its own **Expand all** and **Collapse all** controls. Searching opens the matching groups; clearing the search restores the normal collapsed state. Editing a match reveals its selected fields. The first 100 matching fields are grouped for display, and group counts describe those displayed fields; searches and bulk add still use all discovered fields.
 
-Discovery does not create automatic source-to-target matches. Adding, deleting, or reordering mapping rows does not change either payload.
+For example, choose `warehouseCode` and `Order.WarehouseCode`, then `region` and `Order.Region`. Review both pairs and choose **Add 2 mappings**. Each pair becomes a separate row with the usual rule, review status, required flag, default value, and description controls.
+
+![Grouped fields with example values and matches ready to add](docs/images/fields.png)
+
+The lists show unmapped fields by default. Fields in the current list carry an **In list** badge. **Show mapped fields** reveals fields already used in the mapping table with a **Mapped** badge. You can reuse a field with a different counterpart; the same source–target pair cannot be added twice. Duplicate checks recognize equivalent paths such as `items[0].id` and `items[].id`.
+
+Existing mapping rows retain their analysis details. A batch is checked before any rows are added; stale fields, duplicate pairs, or exceeding the 10,000-row limit cannot cause a partial save. Closing with matches in your list asks whether to keep editing or discard them, including when using Escape or the backdrop. Choosing only a source does not create a match. Matches in the list remain temporary and are not included in Excel until added to the table.
+
+For one-sided mappings, expand **More actions**. Choose a field in the **Source field only** or **Target field only** dropdown and use **Add field**, or choose **Add all** / **Add search results** for that side. These actions add rows to the table immediately, leaving the other side empty. The searches in the main lists also narrow these choices. The dropdown shows the first 100 matches; bulk add uses all search results. Already mapped or listed fields are excluded, and space reserved for the matching list is respected.
+
+Discovery does not guess source-to-target matches. Adding, deleting, or reordering mapping rows does not change either payload.
 
 ### Missing and renamed fields
 
@@ -290,9 +304,9 @@ npm run test:e2e
 
 You can also set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium executable.
 
-Tests cover JSON/XML formatting, invalid payloads, field discovery, selected source-to-target pairs, duplicate prevention, mapping row limits, missing-field review, Unicode, long text, formula-like content, and Excel export/import round trips. A round trip means exporting a workspace and importing it again without losing its analysis data.
+Tests cover JSON/XML formatting, invalid payloads, field discovery and path grouping, exact value previews, repeated-field examples, batch matching, duplicate prevention, mapping row limits, missing-field review, Unicode, long text, formula-like content, and Excel export/import round trips. A round trip means exporting a workspace and importing it again without losing its analysis data.
 
-Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover edits, field selection and matching, closing unconfirmed selections, file loading, clipboard copy, confirmations, and real Excel downloads and imports. Tests also check for browser errors and unwanted external requests in the workspace test.
+Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover edits, source-first pairing, batch edits/removal, duplicate checks, group expansion and search, exact/full field samples, confirmation before discarding unsaved matches, file loading, clipboard copy, and real Excel downloads and imports. Tests also check for browser errors and unwanted external requests in the workspace test.
 
 Local browser checks have been run with Chromium. Firefox and Safari have not yet been tested.
 
@@ -310,7 +324,7 @@ Local browser checks have been run with Chromium. Firefox and Safari have not ye
 | Field discovery scan | 200,000 visited nodes, 20,000 paths, and 10,000 suggested fields |
 | Field discovery depth/path | 128 levels and 2,048 characters per path |
 | Field discovery time | 15-second timeout |
-| Field review window | Up to 100 matching suggestions shown at once; filtering and bulk add use the full discovered list |
+| Field review window | Up to 100 matching suggestions shown per side; independent searches and bulk add use the full discovered lists |
 
 When a limit is reached, the app shows a message. It does not silently shorten exported text. A partial discovery scan pauses missing-field warnings; manual mapping and Excel export are still available within their own limits. Encrypted workbooks, multipart ZIP, and ZIP64 are not supported.
 

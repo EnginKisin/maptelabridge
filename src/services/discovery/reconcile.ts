@@ -24,11 +24,25 @@ export function addDiscoveredFields(rows: MappingRow[], discovery: FieldDiscover
 }
 
 export function matchDiscoveredFields(rows: MappingRow[], discoveries: Record<Side, FieldDiscovery>, source: string, target: string): MappingRow[] {
-  const selectable = (side: Side, path: string) => {
-    const discovery = discoveries[side]
-    return (discovery.state === 'ready' || discovery.state === 'limited') && unmappedFields(rows, discovery, side).some(field => field.path === path)
+  return matchDiscoveredFieldPairs(rows, discoveries, [{ source, target }])
+}
+
+export interface FieldMatch { source: string; target: string }
+
+export function fieldMatchKey(pair: FieldMatch, discoveries: Record<Side, FieldDiscovery>): string {
+  return JSON.stringify([canonicalPath(pair.source, discoveries.source.format), canonicalPath(pair.target, discoveries.target.format)])
+}
+
+// Validate the entire batch before creating rows so a stale pair cannot cause a partial save.
+export function matchDiscoveredFieldPairs(rows: MappingRow[], discoveries: Record<Side, FieldDiscovery>, pairs: FieldMatch[]): MappingRow[] {
+  if (!pairs.length || Object.values(discoveries).some(discovery => discovery.state !== 'ready' && discovery.state !== 'limited')) return rows
+  const paths = { source: new Set(discoveries.source.fields.map(field => field.path)), target: new Set(discoveries.target.fields.map(field => field.path)) }
+  const existing = new Set(rows.map(row => fieldMatchKey(row, discoveries)))
+  for (const pair of pairs) {
+    const key = fieldMatchKey(pair, discoveries)
+    if (!paths.source.has(pair.source) || !paths.target.has(pair.target) || existing.has(key)) return rows
+    existing.add(key)
   }
-  if (!selectable('source', source) || !selectable('target', target)) return rows
-  if (rows.length >= 10_000) throw new Error('A workspace can contain at most 10,000 mapping rows.')
-  return [...rows, { ...newMapping(), source, target }]
+  if (rows.length + pairs.length > 10_000) throw new Error('A workspace can contain at most 10,000 mapping rows.')
+  return [...rows, ...pairs.map(pair => ({ ...newMapping(), source: pair.source, target: pair.target }))]
 }
