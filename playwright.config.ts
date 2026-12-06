@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
+const development = process.env.E2E_SERVER_MODE === 'dev'
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
@@ -17,5 +19,5 @@ export default defineConfig({
     { name: 'compact-desktop', use: { viewport: { width: 1366, height: 768 } } },
     { name: 'wide-desktop', use: { viewport: { width: 1920, height: 1080 } } },
   ],
-  webServer: { command: 'npm run preview -- --port 4173 --strictPort', url: 'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI },
+  webServer: { command: development ? 'npm run dev -- --port 4173 --strictPort' : 'npm run preview -- --port 4173 --strictPort', url: 'http://127.0.0.1:4173', reuseExistingServer: !development && !process.env.CI },
 })

@@ -2,7 +2,7 @@
 
 **Payload Editor & Mapping Workspace**
 
-[Open MaptelaBridge](https://maptelabridge.com/)
+[Open MaptelaBridge](https://maptelabridge.com/) · [English guides](https://maptelabridge.com/guides/) · [Türkçe rehberler](https://maptelabridge.com/tr/guides/)
 
 MaptelaBridge is a browser-based tool for inspecting and editing payloads and documenting integrations. Use **Editor** for JSON, XML, IDoc, text, and SQL, or switch to **Mapping** to compare source and target payloads, write field mappings, and record analysis notes.
 
@@ -67,8 +67,8 @@ Open the address printed by Vite. It is normally `http://127.0.0.1:5173`.
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Check TypeScript and build the app into `dist/` |
+| `npm run dev` | Generate the static guides, then start the development server |
+| `npm run build` | Generate static guides and crawl files, check TypeScript, and build into `dist/` |
 | `npm run preview` | Open a local server for the production build |
 | `npm test` | Run the unit and Excel round-trip tests |
 | `npm run test:watch` | Run unit tests again when files change |
@@ -76,7 +76,7 @@ Open the address printed by Vite. It is normally `http://127.0.0.1:5173`.
 
 ## How to use MaptelaBridge
 
-When you open the app, it restores your last selected work mode when browser storage is available. For example, leaving the app in **Mapping** makes the next visit open **Mapping**. If there is no saved preference, or browser storage is unavailable, it opens **Editor**. Use the mode buttons at the top to choose either workspace.
+When you open the app, it restores your last selected work mode when browser storage is available. For example, leaving the app in **Mapping** makes the next visit open **Mapping**. If there is no saved preference, or browser storage is unavailable, it opens **Editor**. Use the mode buttons at the top to choose either workspace. A tool link from a guide can open Editor or Mapping explicitly; after opening, the mode preference works as usual.
 
 In **Editor**, start with one blank document. Paste or load a file, choose its format, and use the formatting, validation, and tree tools to inspect it. **Split view** opens a second blank document alongside it, without document tabs or source/target roles. **Download** saves a pane’s document; Ctrl / ⌘ + S saves the active document in its selected format. Closing the second pane keeps its content, editor history, and bookmarks until the page is closed. **Workspace options (⋯) → New document** starts over in the active pane after confirmation.
 
@@ -306,9 +306,11 @@ npm run test:e2e
 
 You can also set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium executable.
 
+To check the guides against the development server as well as the production preview, run `E2E_SERVER_MODE=dev npm run test:e2e -- tests/e2e/seo.spec.ts`. The default browser-test server uses the production preview. The development check starts its own server instead of reusing a preview server.
+
 Tests cover JSON/XML formatting, invalid payloads, field discovery and path grouping, exact value previews, repeated-field examples, batch matching, duplicate prevention, mapping row limits, missing-field review, Unicode, long text, formula-like content, and Excel export/import round trips. A round trip means exporting a workspace and importing it again without losing its analysis data.
 
-Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover edits, source-first pairing, batch edits/removal, duplicate checks, group expansion and search, exact/full field samples, confirmation before discarding unsaved matches, file loading, clipboard copy, and real Excel downloads and imports. Tests also check for browser errors and unwanted external requests in the workspace test.
+Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover edits, source-first pairing, batch edits/removal, duplicate checks, group expansion and search, exact/full field samples, confirmation before discarding unsaved matches, file loading, clipboard copy, and real Excel downloads and imports. Guide tests check unique titles and descriptions, canonical URLs, reciprocal language alternates, every sitemap page and its local links/assets, mobile reading with JavaScript disabled, and opening the correct tool without navigating away from an existing analysis. Tests also check for browser errors and unwanted external requests in the workspace test.
 
 Local browser checks have been run with Chromium. Firefox and Safari have not yet been tested.
 
@@ -354,16 +356,42 @@ src/
     payload/         Raw payload download filenames and types
     validation/      Payload syntax checks
   styles/            Layout and theme styles
+site/                English/Turkish guide content and shared guide styles
+scripts/             Static guide and sitemap generation
 tests/e2e/           Browser tests
 ```
 
 `App` manages independent Editor documents and Mapping workspace data. Excel, discovery, formatting, and validation code are separate from the interface.
 
+## Tool guides and search visibility
+
+The app remains the home page. **Guides** in the app footer and the links in **Shortcuts & help** open a separate tab, keeping the current in-memory workspace open. The public guides have English and Turkish versions:
+
+| Topic | English | Turkish |
+| --- | --- | --- |
+| Overview | `/guides/` | `/tr/guides/` |
+| JSON editor and formatter | `/guides/json-editor/` | `/tr/guides/json-editor/` |
+| XML / IDoc XML editor | `/guides/xml-editor/` | `/tr/guides/xml-editor/` |
+| Text comparison | `/guides/payload-diff/` | `/tr/guides/payload-diff/` |
+| Field mapping and Excel | `/guides/field-mapping/` | `/tr/guides/field-mapping/` |
+
+These are static HTML pages with real examples, instructions, limitations and links to the app; they can be read without JavaScript. The workspace UI remains in English. A guide's Editor or Mapping button uses a temporary `?mode=editor` or `?mode=mapping` link to choose the requested tool. The parameter is removed once consumed. Opening a tool in the guide tab starts that tab's own workspace; payloads are never passed in URLs.
+
+Edit guide content in [site/content.mjs](site/content.mjs) and guide styling in [site/styles.css](site/styles.css). The `predev` and `prebuild` npm hooks run [scripts/build-site.mjs](scripts/build-site.mjs), generating `public/guides/`, `public/tr/guides/`, `public/robots.txt` and `public/sitemap.xml`. These generated files are ignored by Git; the build copies them into `dist/`. Do not edit the generated files. Guide screenshots are copied from `docs/images/` during generation.
+
+The Vite development server resolves guide directory URLs such as `/guides/` and `/tr/guides/json-editor/` to their generated `index.html` files. Missing pages return 404 instead of opening the application. After changing Vite configuration, let the dev server restart or restart `npm run dev` manually.
+
+The home page has a descriptive JSON/XML editor, diff and mapping title, a canonical URL, sharing metadata, and WebSite/WebApplication structured data. Guides have their own titles/descriptions, canonical URLs, English/Turkish `hreflang` alternates and breadcrumb data. The existing Google verification tag is retained. The root sitemap lists the app and all guide URLs; `robots.txt` points to it and allows crawling of the site and its assets. No analytics or payload transmission was added.
+
+After publishing, submit **https://maptelabridge.com/sitemap.xml** in Search Console's **Sitemaps** report. Inspect the updated home page and a few guide URLs, and request indexing when appropriate. These changes help describe and discover the site; they do not guarantee indexing, rankings, a particular snippet or a rich result. Follow Google's [JavaScript SEO guidance](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+
+For a fork or a different production domain, update `site.origin` in `site/content.mjs` and the home-page URLs/structured data in `index.html` before publishing, along with the Pages/DNS settings described below.
+
 ## Static hosting and GitHub Pages
 
-The production address is **https://maptelabridge.com/** once the custom-domain setup below is complete.
+The production app is available at **https://maptelabridge.com/**. The custom-domain setup is documented below.
 
-[The deployment workflow](.github/workflows/deploy.yml) publishes every push to `main`. It installs dependencies with `npm ci`, runs the unit tests, builds the app with `VITE_BASE_PATH=./`, and deploys `dist/` to GitHub Pages. Relative asset paths support both the custom-domain root and the original GitHub Pages project path during the transition. A failed test or build stops the deployment.
+[The deployment workflow](.github/workflows/deploy.yml) publishes every push to `main`. It installs dependencies with `npm ci`, runs the unit tests, generates the static guides and crawl files, builds the app with `VITE_BASE_PATH=./`, and deploys `dist/` to GitHub Pages. Relative asset paths support both the custom-domain root and the original GitHub Pages project path during the transition. A failed test or build stops the deployment.
 
 The uploaded Pages artifact uses `github-pages-<run ID>-<attempt>` as its name, and deployment selects that same name. Re-running the job creates a new artifact name so artifacts retained from earlier attempts do not cause duplicate-name deployment errors. After changing the workflow, push the change or start a new workflow run from `main`; re-running an older run uses its original workflow.
 

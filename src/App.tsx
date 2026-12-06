@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { editor as MonacoEditor } from 'monaco-editor'
-import { ArrowDownToLine, ArrowRight, Braces, Check, ChevronDown, ChevronUp, CircleHelp, Columns2, Download, Ellipsis, ExternalLink, FileDiff, FilePlus2, FileSpreadsheet, FileText, Github, GripHorizontal, Keyboard, LoaderCircle, MessageSquare, Moon, PanelBottomClose, PanelBottomOpen, Plus, Rows3, ShieldCheck, StickyNote, Sun, Trash2, Upload, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, BookOpen, Braces, Check, ChevronDown, ChevronUp, CircleHelp, Columns2, Download, Ellipsis, ExternalLink, FileDiff, FilePlus2, FileSpreadsheet, FileText, Github, GripHorizontal, Keyboard, LoaderCircle, MessageSquare, Moon, PanelBottomClose, PanelBottomOpen, Plus, Rows3, ShieldCheck, StickyNote, Sun, Trash2, Upload, X } from 'lucide-react'
 import { blankWorkspace, hasWork, sampleWorkspace } from './models/workspace'
 import type { Payload, Side, Workspace } from './models/workspace'
 import type { FieldNavigationRequest } from './services/navigation/fields'
@@ -21,10 +21,20 @@ interface Confirmation { title: string; description: string; action: () => void 
 type WorkMode = 'editor' | 'mapping'
 const MODE_STORAGE_KEY = 'maptelabridge.workMode'
 function lastWorkMode(): WorkMode {
+  const requested = new URLSearchParams(window.location.search).get('mode')
+  if (requested === 'editor' || requested === 'mapping') return requested
   try { return localStorage.getItem(MODE_STORAGE_KEY) === 'mapping' ? 'mapping' : 'editor' }
   catch { return 'editor' }
 }
 export default function App() {
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const requested = url.searchParams.get('mode')
+    if (requested === 'editor' || requested === 'mapping') {
+      url.searchParams.delete('mode')
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+    }
+  }, [])
   const [workspace, setWorkspace] = useState<Workspace>(sampleWorkspace)
   const [mode, setMode] = useState<WorkMode>(lastWorkMode)
   const [documentPayload, setDocumentPayload] = useState<Payload>(() => ({ system: '', format: 'JSON', content: '' }))
@@ -196,7 +206,7 @@ export default function App() {
   const currentDirty = editorOnly ? documentDirty || secondDirty : dirty
   return <div className={`app-shell mode-${mode}`}>
     <header className="app-header">
-      <a className="brand" href="./" aria-label="MaptelaBridge" onClick={event => event.preventDefault()}><span className="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V6l8 7 8-7v12M4 12h16" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg></span><span>MaptelaBridge<span className="brand-period">.</span></span></a>
+      <a className="brand" href="./" aria-label="MaptelaBridge" onClick={event => event.preventDefault()}><span className="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V6l8 7 8-7v12M4 12h16" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg></span><h1 className="brand-title">MaptelaBridge<span className="brand-period">.</span></h1></a>
       <span className="header-divider" />
       <nav className="mode-switch" aria-label="Work mode"><button aria-pressed={editorOnly} onClick={() => switchMode('editor')} title="Inspect, format, and edit payloads"><Braces />Editor</button><button aria-pressed={!editorOnly} onClick={() => switchMode('mapping')} title="Map source and target fields and export your analysis"><Rows3 />Mapping</button></nav>
       {editorOnly ? <div className="editor-purpose">Inspect, format & edit</div> : <div className="integration-title"><label htmlFor="integration-name">INTEGRATION WORKSPACE</label><input id="integration-name" placeholder="Untitled integration" value={workspace.integrationName} onChange={event => change(current => ({ ...current, integrationName: event.target.value }))} spellCheck={false} /></div>}
@@ -227,7 +237,7 @@ export default function App() {
         </div>
       </main>
     </div>
-    <footer className="app-status"><div><ShieldCheck /><span>Private by design</span><span className="footer-dot">·</span><span className="muted">Nothing leaves your browser</span></div><div>{editorOnly ? <><FileText /><span>Download saves your document</span></> : <><FileSpreadsheet /><span>Excel is your save file</span></>}<span className="footer-dot">·</span><button onClick={() => setHelp(true)}><span className="shortcut-label">{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} S</span> {editorOnly ? 'to download' : 'to export'}</button></div></footer>
+    <footer className="app-status"><div><ShieldCheck /><span>Private by design</span><span className="footer-dot">·</span><span className="muted">Nothing leaves your browser</span><a className="guides-link" href="./guides/" target="_blank" rel="noopener noreferrer" title="Read tool guides in a new tab"><BookOpen />Guides</a></div><div>{editorOnly ? <><FileText /><span>Download saves your document</span></> : <><FileSpreadsheet /><span>Excel is your save file</span></>}<span className="footer-dot">·</span><button onClick={() => setHelp(true)}><span className="shortcut-label">{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} S</span> {editorOnly ? 'to download' : 'to export'}</button></div></footer>
     {toast && <div className={`toast ${toast.error ? 'toast-error' : ''}`} role={toast.error ? 'alert' : 'status'}>{toast.error ? <CircleHelp /> : <Check />}<span>{toast.message}</span><IconButton label="Dismiss notification" onClick={() => setToast(null)}><X /></IconButton></div>}
     {confirmation && <Modal title={confirmation.title} onClose={() => setConfirmation(null)}><p>{confirmation.description}</p><div className="modal-actions"><button autoFocus className="button" onClick={() => setConfirmation(null)}>Cancel</button><button className="button primary" onClick={() => { const action = confirmation.action; setConfirmation(null); action() }}>Continue</button></div></Modal>}
     {report && <AnalysisReport workspace={report} onClose={() => { setReport(null); menuRef.current?.querySelector('summary')?.focus() }} />}
@@ -246,6 +256,7 @@ export default function App() {
       <p>In regular editors, copy the field path above the code or use the tree icon to explore valid JSON, XML, and IDoc XML. Click an invalid-payload message to go to the error. {editorOnly ? 'Use Code to return from the tree.' : 'Use a mapping’s crosshair to locate its field in a payload.'} Bookmark buttons and F2 shortcuts work in regular editors; existing bookmark marks remain visible during comparison. Replacing or formatting a whole payload, starting a new document, or opening/clearing a mapping workspace clears the affected temporary bookmarks.</p>
       <p>Format preserves JSON number text, duplicate keys, and string escapes. For XML and IDoc XML, it removes pasted spaces, tabs, and blank lines before an XML declaration and preserves meaningful whitespace, mixed content, CDATA, and xml:space. SQL and plain text remain as entered. Formatting can be undone.</p>
       {!editorOnly && <p>Use Review Status to mark mappings as Draft, Needs clarification, or Completed and filter your review list. Open Workspace options → Analysis report / PDF to preview all mappings, notes, and payloads, then print or save as PDF. Excel keeps the editable workspace, including review states.</p>}
+      <p>For step-by-step examples, read the <a href="./guides/" target="_blank" rel="noopener noreferrer">English tool guides</a> or <a href="./tr/guides/" target="_blank" rel="noopener noreferrer" lang="tr">Türkçe rehberler</a>. Guides open in a new tab so your current workspace stays open.</p>
       <p className="privacy-note"><ShieldCheck />Everything runs in your browser. No accounts, uploads to servers, or analytics. Only your last work mode is remembered in browser storage; documents and analysis stay in memory. Before refreshing or closing the page, download each Editor document and export the Mapping workspace to Excel to keep all your work. Saving one mode does not save the other.</p>
       <div className="help-about"><span>Created by EnginKisin</span><nav aria-label="Project links">
         <a href="https://github.com/EnginKisin/maptelabridge" target="_blank" rel="noopener noreferrer" title="Open GitHub in a new tab"><Github aria-hidden="true" />GitHub<ExternalLink aria-hidden="true" /></a>

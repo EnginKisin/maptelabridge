@@ -14,7 +14,7 @@ test.afterEach(async ({ page }) => { expect(browserErrors.get(page)).toEqual([])
 
 async function ready(page: Page) {
   await page.goto('/')
-  await expect(page).toHaveTitle('MaptelaBridge — Payload Editor & Mapping Workspace')
+  await expect(page).toHaveTitle('MaptelaBridge — JSON/XML Editor, Diff & Field Mapping')
   await page.getByRole('navigation', { name: 'Work mode' }).getByRole('button', { name: 'Mapping', exact: true }).click()
   await expect(page.getByRole('link', { name: 'MaptelaBridge', exact: true })).toBeVisible()
   await expect(page.locator('.mapping-workbench .monaco-editor')).toHaveCount(2)
@@ -437,7 +437,7 @@ test('analysis report includes filtered-out mappings and complete printable payl
   await page.emulateMedia({ media: 'screen' })
   await report.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(report).toHaveCount(0)
-  await expect(page).toHaveTitle('MaptelaBridge — Payload Editor & Mapping Workspace')
+  await expect(page).toHaveTitle('MaptelaBridge — JSON/XML Editor, Diff & Field Mapping')
   await expect(page.getByLabel('INTEGRATION WORKSPACE')).toHaveValue('İstanbul & Order analysis')
   await expect(page.locator('.workspace-state')).toHaveText('Unsaved changes')
   await page.getByRole('tab', { name: /Field Mapping/ }).click()

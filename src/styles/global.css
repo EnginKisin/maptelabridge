@@ -45,6 +45,7 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
 .brand { display: flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 700; color: var(--strong); text-decoration: none; letter-spacing: -.7px; }
 .brand-mark { display: flex; align-items: center; justify-content: center; width: 25px; height: 25px; color: var(--accent-ink); background: var(--accent); border-radius: 6px; }
 .brand-mark svg { width: 19px; height: 19px; }
+.brand-title { margin: 0; font: inherit; letter-spacing: inherit; }
 .brand-period { color: var(--accent); }
 .mode-switch { display: flex; flex-shrink: 0; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); }
 .mode-switch button { height: 26px; padding: 0 10px; gap: 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; }
@@ -367,6 +368,9 @@ option { background: var(--raised); color: var(--text); }
 .app-status svg { width: 12px; height: 12px; }
 .app-status > div:first-child > svg { color: var(--success); }
 .app-status button { border: 0; background: transparent; padding: 0; font-size: 10px; color: var(--muted); gap: 3px; }
+.app-status .guides-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; text-decoration: none; margin-left: 6px; }
+.app-status .guides-link:hover { color: var(--strong); text-decoration: underline; }
+.no-script { padding: 32px; max-width: 800px; margin: auto; line-height: 1.8; }
 .shortcut-label { font-family: monospace; font-size: 10px; }
 .toast { position: fixed; bottom: 38px; right: 18px; z-index: 80; max-width: min(540px, 80vw); display: flex; align-items: center; gap: 9px; padding: 7px 7px 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: var(--strong); box-shadow: 0 6px 25px #0004; font-size: 12px; line-height: 1.5; }
 .toast > svg { color: var(--accent); }

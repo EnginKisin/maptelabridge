@@ -6,3 +6,9 @@ playwright-report/
 .DS_Store
 *.local
 *.tsbuildinfo
+
+# Generated from site/ by scripts/build-site.mjs before dev/build.
+/public/guides/
+/public/tr/guides/
+/public/robots.txt
+/public/sitemap.xml
