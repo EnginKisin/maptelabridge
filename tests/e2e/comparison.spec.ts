@@ -10,7 +10,7 @@ test.beforeEach(async ({ page, context }) => {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')
-  await page.getByRole('button', { name: 'Split view', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Split view', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 test.afterEach(async ({ page }) => { expect(browserErrors.get(page)).toEqual([]) })
 

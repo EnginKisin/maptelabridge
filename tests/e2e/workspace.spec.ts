@@ -64,10 +64,11 @@ test('Format fixes pasted whitespace before XML declarations in Editor and Mappi
   }
 })
 
-test('Editor is a single independent document with its own download, undo and bookmarks', async ({ page }, testInfo) => {
+test('Editor supports a single independent document with its own download, undo and bookmarks', async ({ page }, testInfo) => {
   await page.goto('/')
   const modes = page.getByRole('navigation', { name: 'Work mode' })
   await expect(modes.getByRole('button', { name: 'Editor', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Split view', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Payload', exact: true })).toBeVisible()
   await expect(page.locator('.monaco-editor:visible')).toHaveCount(1)
   await expect(page.getByRole('group', { name: 'Open documents' })).toHaveCount(0)
@@ -127,8 +128,7 @@ test('Editor split view keeps two files separate, resizes and preserves the hidd
   const second = '<Root>\n  <Value>İkinci belge</Value>\n</Root>'
   await replacePayload(page, 'standalone', first)
   const split = page.getByRole('button', { name: 'Split view', exact: true })
-  await expect(split).toHaveAttribute('aria-pressed', 'false')
-  await split.click()
+  await expect(split).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.standalone-workbench .monaco-editor:visible')).toHaveCount(2)
   await expect(page.getByRole('group', { name: 'Open documents' })).toHaveCount(0)
   await page.getByTestId('second-payload-file').setInputFiles({ name: 'right.xml', mimeType: 'application/xml', buffer: Buffer.from(second) })
@@ -189,7 +189,6 @@ test('New document and formatting apply to the active editor pane', async ({ pag
   await page.goto('/')
   const first = '{"keep":"left document"}'
   await replacePayload(page, 'standalone', first)
-  await page.getByRole('button', { name: 'Split view', exact: true }).click()
   await replacePayload(page, 'standalone-secondary', '{"right":42}')
   await page.getByLabel('Second payload format', { exact: true }).focus()
   await page.keyboard.press('ControlOrMeta+Enter')
@@ -237,7 +236,8 @@ test('modes work when browser preference storage is blocked', async ({ page }) =
   await modes.getByRole('button', { name: 'Mapping', exact: true }).click()
   await expect(page.getByRole('tab', { name: /Field Mapping/ })).toBeVisible()
   await modes.getByRole('button', { name: 'Editor', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Payload', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Payload editor', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Second payload editor', exact: true })).toBeVisible()
 })
 
 test('file loading, new documents, workspace clearing and Excel import stay independent', async ({ page }) => {
