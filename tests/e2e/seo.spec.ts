@@ -24,6 +24,9 @@ test('sitemap pages have unique metadata, reciprocal languages and working local
   expect(robots.ok()).toBe(true)
   expect(await robots.text()).toContain('Sitemap: ' + origin + '/sitemap.xml')
   expect(await robots.text()).not.toContain('Disallow: /')
+  const analytics = await request.get('/web-analytics.js')
+  expect(analytics.status()).toBe(200)
+  expect(analytics.headers()['content-type']).toMatch(/javascript/)
   const sitemap = await request.get('/sitemap.xml')
   expect(sitemap.ok()).toBe(true)
   const urls = await page.evaluate(xml => [...new DOMParser().parseFromString(xml, 'application/xml').getElementsByTagName('loc')].map(node => node.textContent), await sitemap.text())
@@ -45,7 +48,7 @@ test('sitemap pages have unique metadata, reciprocal languages and working local
         h1s: doc.querySelectorAll('h1').length,
         alternates: Object.fromEntries([...doc.querySelectorAll('link[hreflang]')].map(link => [link.getAttribute('hreflang')!, link.getAttribute('href')!])),
         jsonld: [...doc.querySelectorAll('script[type="application/ld+json"]')].map(script => JSON.parse(script.textContent || '')),
-        scripts: doc.querySelectorAll('script:not([type="application/ld+json"])').length,
+        scripts: [...doc.querySelectorAll('script:not([type="application/ld+json"])')].map(script => new URL(script.getAttribute('src') || '', base).href),
         content: doc.querySelector('main')?.textContent || '',
         links: [...doc.querySelectorAll('a[href], link[rel="stylesheet"], img[src]')].map(element => ({ url: new URL(element.getAttribute('href') || element.getAttribute('src')!, base).href, kind: element.tagName === 'IMG' ? 'image' : element.tagName === 'LINK' ? 'css' : 'html' })),
       }
@@ -57,12 +60,13 @@ test('sitemap pages have unique metadata, reciprocal languages and working local
     expect(JSON.stringify(data.jsonld)).not.toContain('aggregateRating')
     if (route !== '/') {
       expect(data.h1s).toBe(1)
-      expect(data.scripts).toBe(0)
+      expect(data.scripts).toEqual([origin + '/web-analytics.js'])
       expect(data.content.length).toBeGreaterThan(1000)
       expect(data.lang).toBe(route.startsWith('/tr/') ? 'tr' : 'en')
       expect(data.alternates[data.lang]).toBe(origin + route)
       expect(data.alternates['x-default']).toBe(data.alternates.en)
     } else {
+      expect(data.scripts).toContain(origin + '/web-analytics.js')
       expect(html).toContain('google-site-verification')
       expect(JSON.stringify(data.jsonld)).toContain('WebApplication')
     }

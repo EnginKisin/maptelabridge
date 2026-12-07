@@ -8,7 +8,7 @@ MaptelaBridge is a browser-based tool for inspecting and editing payloads and do
 
 During an integration meeting, you can keep both payloads on screen and document how their fields should connect. Save the whole analysis in one Excel file, then import the same file later to continue your work.
 
-MaptelaBridge is an analysis and documentation tool. It does not send API requests, run SQL, or transform business data.
+MaptelaBridge is an analysis and documentation tool. It does not call integration APIs, run SQL, or transform business data.
 
 ![Editor with two independent payloads](docs/images/editor.png)
 
@@ -46,7 +46,7 @@ MaptelaBridge is an analysis and documentation tool. It does not send API reques
 | Native CSS | Compact layout and themes |
 | Vitest and Playwright | Automated tests |
 
-The app bundles its libraries, editor workers, and fonts in the build. It does not need a runtime CDN, Google Fonts, a paid API, or an AI service.
+The app bundles its libraries, editor workers, and fonts in the build. Editor and Mapping do not need a runtime CDN, Google Fonts, a paid API, or an AI service. The live site separately loads Cloudflare Web Analytics for website visit and performance statistics.
 
 ## Local setup
 
@@ -275,13 +275,17 @@ Keep these codes if you edit the workbook by hand.
 All payload processing happens in your browser. MaptelaBridge does not send payloads or notes to a server.
 
 - No backend, database, accounts, authentication, or cloud storage.
-- No analytics or telemetry.
+- The live site uses Cloudflare Web Analytics for visits, page views, countries, referral sources, and page performance. Payloads, mappings, integration details, and notes are not included in analytics.
 - No payload storage in `localStorage`, `sessionStorage`, or IndexedDB.
 - Only the last work mode (`editor` or `mapping`) is stored in `localStorage`; documents, mappings, notes, and integration details stay in memory.
 - No remote JSON schema requests or external entity loading.
 - SQL is text only and is never executed.
 
 Libraries are downloaded during installation. A static host serves the app's files, but the app does not upload workspace content. Once the app has loaded, its analysis features need no external service. There is no service worker for offline installation.
+
+`public/web-analytics.js` loads the Cloudflare beacon only on HTTPS visits to `maptelabridge.com` and `www.maptelabridge.com`. Local development, production previews on localhost, and other deployment hostnames do not load it. Both the app and all generated guides use this loader. The site token is a public beacon identifier, not an account API credential. Keep the Cloudflare site configured for manual JS snippet installation to avoid automatic injection as well.
+
+Visit statistics are available in Cloudflare **Web Analytics** after publication. Visits and page views are not counts of unique people; repeat visits can be counted separately, and browser blockers can prevent measurement. Blocking analytics does not prevent the editor, mapping workspace, or guides from working.
 
 ## Formatting
 
@@ -381,7 +385,7 @@ Edit guide content in [site/content.mjs](site/content.mjs) and guide styling in 
 
 The Vite development server resolves guide directory URLs such as `/guides/` and `/tr/guides/json-editor/` to their generated `index.html` files. Missing pages return 404 instead of opening the application. After changing Vite configuration, let the dev server restart or restart `npm run dev` manually.
 
-The home page has a descriptive JSON/XML editor, diff and mapping title, a canonical URL, sharing metadata, and WebSite/WebApplication structured data. Guides have their own titles/descriptions, canonical URLs, English/Turkish `hreflang` alternates and breadcrumb data. The existing Google verification tag is retained. The root sitemap lists the app and all guide URLs; `robots.txt` points to it and allows crawling of the site and its assets. No analytics or payload transmission was added.
+The home page has a descriptive JSON/XML editor, diff and mapping title, a canonical URL, sharing metadata, and WebSite/WebApplication structured data. Guides have their own titles/descriptions, canonical URLs, English/Turkish `hreflang` alternates and breadcrumb data. The existing Google verification tag is retained. The root sitemap lists the app and all guide URLs; `robots.txt` points to it and allows crawling of the site and its assets. Guides use the same production-only Cloudflare Web Analytics loader as the app; workspace content is not included in analytics.
 
 After publishing, submit **https://maptelabridge.com/sitemap.xml** in Search Console's **Sitemaps** report. Inspect the updated home page and a few guide URLs, and request indexing when appropriate. These changes help describe and discover the site; they do not guarantee indexing, rankings, a particular snippet or a rich result. Follow Google's [JavaScript SEO guidance](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
 

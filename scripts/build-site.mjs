@@ -16,10 +16,14 @@ const relative = (from, to) => {
 const absolute = path => new URL(path, site.origin).href
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c')
 const labels = {
-  en: { guides: 'Guides', open: 'Open app', editor: 'Open Editor', mapping: 'Open Mapping', language: 'Türkçe', skip: 'Skip to content', how: 'How to use it', example: 'Example', questions: 'Common questions', related: 'Explore the other tools', privacy: 'Your data stays in your browser', note: 'The workspace interface is in English. No account is required.', source: 'Source code', breadcrumb: 'Breadcrumb', view: 'Read the guide', navigation: 'Tool guides', media: 'The MaptelaBridge workspace' },
-  tr: { guides: 'Rehberler', open: 'Uygulamayı aç', editor: 'Editörü aç', mapping: 'Mapping’i aç', language: 'English', skip: 'İçeriğe geç', how: 'Nasıl kullanılır?', example: 'Örnek', questions: 'Sık sorulan sorular', related: 'Diğer araçları keşfet', privacy: 'Verilerin tarayıcında kalır', note: 'Çalışma alanındaki düğme adları İngilizcedir. Hesap açman gerekmez.', source: 'Kaynak kodu', breadcrumb: 'Sayfa yolu', view: 'Rehberi oku', navigation: 'Araç rehberleri', media: 'MaptelaBridge çalışma alanı' },
+  en: { guides: 'Guides', open: 'Open app', editor: 'Open Editor', mapping: 'Open Mapping', language: 'Türkçe', skip: 'Skip to content', how: 'How to use it', example: 'Example', questions: 'Common questions', related: 'Explore the other tools', privacy: 'Your payloads stay in your browser', note: 'The workspace interface is in English. No account is required.', source: 'Source code', breadcrumb: 'Breadcrumb', view: 'Read the guide', navigation: 'Tool guides', media: 'The MaptelaBridge workspace' },
+  tr: { guides: 'Rehberler', open: 'Uygulamayı aç', editor: 'Editörü aç', mapping: 'Mapping’i aç', language: 'English', skip: 'İçeriğe geç', how: 'Nasıl kullanılır?', example: 'Örnek', questions: 'Sık sorulan sorular', related: 'Diğer araçları keşfet', privacy: 'Payloadların tarayıcında kalır', note: 'Çalışma alanındaki düğme adları İngilizcedir. Hesap açman gerekmez.', source: 'Kaynak kodu', breadcrumb: 'Sayfa yolu', view: 'Rehberi oku', navigation: 'Araç rehberleri', media: 'MaptelaBridge çalışma alanı' },
 }
 const routes = ['/']
+const analyticsNotice = {
+  en: 'The live site uses Cloudflare Web Analytics for visit, country and page performance statistics. Payloads, mappings and analysis notes are not included in analytics.',
+  tr: 'Canlı sitede ziyaret, ülke ve sayfa performansı istatistikleri için Cloudflare Web Analytics kullanılır. Payloadlar, eşleştirmeler ve analiz notları analitiğe dahil edilmez.',
+}
 
 function render(lang, topic) {
   const text = labels[lang]
@@ -75,9 +79,10 @@ function render(lang, topic) {
     <figure class="workspace-image"><img src="${href('/guides/assets/' + image)}" width="1366" height="768" loading="lazy" alt="${escape(topic?.[lang].imageAlt || text.media)}" /><figcaption>${escape(topic?.[lang].imageAlt || text.media)}</figcaption></figure>
     <section${!topic ? ' id="privacy"' : ''} class="reading"><h2>${escape(data.detailTitle)}</h2>${data.details.map(paragraph => `<p>${escape(paragraph)}</p>`).join('')}</section>
     ${topic ? `<section class="example"><h2>${escape(topic.example.label[lang])}</h2><pre><code>${escape(topic.example.code)}</code></pre></section><section class="questions"><h2>${escape(text.questions)}</h2>${data.questions.map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join('')}</section><section class="tools"><h2>${escape(text.related)}</h2><div class="guide-grid">${cards}</div></section>` : ''}
-    <section class="closing"><div><h2>${escape(text.privacy)}</h2><p>${escape(text.note)}</p></div><a class="button primary" href="${href(app)}">${escape(openLabel)} <span aria-hidden="true">→</span></a></section>
+    <section class="closing"><div><h2>${escape(text.privacy)}</h2><p>${escape(text.note)}</p><p>${escape(analyticsNotice[lang])}</p></div><a class="button primary" href="${href(app)}">${escape(openLabel)} <span aria-hidden="true">→</span></a></section>
   </main>
   <footer class="site-footer"><span>MaptelaBridge · ${lang === 'tr' ? 'Tarayıcıda payload araçları' : 'Payload tools in your browser'}</span><nav><a href="${href(route(lang))}">${escape(text.guides)}</a><a href="${href(route(lang) + '#privacy')}">${lang === 'tr' ? 'Veri ve gizlilik' : 'Data & privacy'}</a><a href="https://github.com/EnginKisin/maptelabridge" target="_blank" rel="noopener noreferrer">${escape(text.source)}</a></nav></footer>
+  <script defer src="${href('/web-analytics.js')}"></script>
 </body>
 </html>
 `
