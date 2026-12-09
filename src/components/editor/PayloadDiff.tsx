@@ -38,7 +38,6 @@ export function PayloadDiff({ left, right, leftModel, rightModel, theme, onClose
       unicodeHighlight: { ambiguousCharacters: false }, stickyScroll: { enabled: false },
     })
     editorRef.current = editor
-    // Share the regular editors' models so edits, undo and bookmarks survive both views.
     editor.setModel({ original: leftModel, modified: rightModel })
     editor.getOriginalEditor().updateOptions({ ariaLabel: 'Left comparison payload' })
     editor.getModifiedEditor().updateOptions({ ariaLabel: 'Right comparison payload' })

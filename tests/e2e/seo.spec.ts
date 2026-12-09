@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 const origin = 'https://maptelabridge.com'
-const routes = ['/', ...['/guides/', '/tr/guides/'].flatMap(prefix => [prefix, ...['json-editor', 'xml-editor', 'payload-diff', 'field-mapping'].map(slug => prefix + slug + '/')])]
+const routes = ['/', ...['/guides/', '/tr/guides/'].flatMap(prefix => [prefix, ...['json-editor', 'xml-editor', 'log-viewer', 'payload-diff', 'field-mapping'].map(slug => prefix + slug + '/')])]
 
 test('guide directory URLs serve guide HTML and missing guides return 404', async ({ request }) => {
   for (const route of ['/guides/', '/guides/json-editor/', '/tr/guides/', '/tr/guides/xml-editor/']) {
@@ -65,10 +65,17 @@ test('sitemap pages have unique metadata, reciprocal languages and working local
       expect(data.lang).toBe(route.startsWith('/tr/') ? 'tr' : 'en')
       expect(data.alternates[data.lang]).toBe(origin + route)
       expect(data.alternates['x-default']).toBe(data.alternates.en)
+      if (route.endsWith('/log-viewer/')) {
+        expect(data.content).toContain('Log view')
+        expect(data.content).toContain('Copy view')
+        expect(data.title).toContain(route.startsWith('/tr/') ? 'Gömülü JSON' : 'Embedded JSON')
+      }
     } else {
       expect(data.scripts).toContain(origin + '/web-analytics.js')
       expect(html).toContain('google-site-verification')
       expect(JSON.stringify(data.jsonld)).toContain('WebApplication')
+      expect(JSON.stringify(data.jsonld)).toContain('Log viewer with embedded JSON formatting')
+      expect(data.description).toContain('embedded JSON')
     }
     pages.set(origin + route, data)
     for (const link of data.links) {
@@ -108,6 +115,13 @@ test('English and Turkish guides are readable without JavaScript and fit a mobil
     await expect(page).toHaveURL(/\/guides\/json-editor\/$/)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('A JSON editor for inspecting real payloads')
+    await page.goto('http://127.0.0.1:4173/tr/guides/log-viewer/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gömülü JSON içeren logları tek kod görünümünde oku')
+    await expect(page.locator('.instructions li')).toHaveCount(5)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.getByText('Copy view ile Download arasındaki fark nedir?', { exact: true }).click()
+    await expect(page.getByText(/Copy view okunur gösterimi kopyalar/)).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath('guides-log-tr-mobile.png') })
     await page.setViewportSize({ width: 1366, height: 900 })
     await page.goto('http://127.0.0.1:4173/guides/')
     await page.screenshot({ path: testInfo.outputPath('guides-en-desktop.png') })

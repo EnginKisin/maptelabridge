@@ -1,8 +1,8 @@
 export const site = {
   origin: 'https://maptelabridge.com',
   name: 'MaptelaBridge',
-  title: 'MaptelaBridge — JSON/XML Editor, Diff & Field Mapping',
-  description: 'Edit and format JSON, XML and IDoc, compare payloads side by side, and document field mappings in Excel. Free tools that run in your browser.',
+  title: 'MaptelaBridge — JSON/XML Editor, Log Viewer, Diff & Mapping',
+  description: 'Edit JSON/XML, inspect IDoc XML, read logs with embedded JSON, compare payloads and document mappings in Excel. Free tools that run in your browser.',
 }
 
 export const topics = [
@@ -11,13 +11,14 @@ export const topics = [
     example: { label: { en: 'A JSON payload to inspect', tr: 'İnceleyebileceğin bir JSON payloadı' }, code: '{\n  "customer": {\n    "id": "C100",\n    "name": "Ada"\n  },\n  "items": [\n    { "sku": "A1", "quantity": 2 }\n  ]\n}' },
     en: {
       nav: 'JSON editor', title: 'Online JSON Editor & Formatter | MaptelaBridge', h1: 'A JSON editor for inspecting real payloads',
-      description: 'Edit, format and validate JSON in your browser. Explore nested fields, preserve number text, compare documents and download your payload with MaptelaBridge.',
+      description: 'Edit, format and validate JSON in your browser. Inspect nested fields or escaped JSON in logs, compare documents and download the original payload.',
       intro: 'Paste a JSON request, response or integration sample into MaptelaBridge to read its structure, fix syntax and edit it in one place. Your payload stays in your browser.',
       benefits: ['Format compact JSON without changing number text or string escapes.', 'Find syntax errors and jump to the reported position.', 'Explore objects and arrays in a searchable tree, or inspect two documents side by side.'],
       steps: ['Open Editor and choose JSON in the format selector.', 'Paste your payload or use Upload to load a UTF-8 file.', 'Use Format, or Ctrl / Command + Enter, to arrange the document. Click an invalid-payload message to locate a syntax error.', 'Use the tree icon to inspect nested fields. Split view is enabled by default; turn it off if you only need one document.', 'Choose Download to keep the current JSON file. Ctrl / Command + S downloads the active Editor document.'],
       detailTitle: 'Inspect fields without losing the original text',
       details: ['The formatter preserves large number tokens, duplicate keys, exponent notation and string escapes. That matters when an integration includes long identifiers or numbers that should not be rounded.', 'The tree shows concrete array items and duplicate keys separately. Field paths, bookmarks and find/replace help you navigate a document while the code editor keeps its undo history.', 'To compare two JSON documents, use Split view and choose Show differences. The comparison is text based: indentation, key order and whitespace can appear as differences.'],
       questions: [
+        ['Can I read embedded or escaped JSON in logs?', 'Use Log view in either Editor pane to read messages and JSON-encoded string fields in one indented code view. Copy view copies that presentation; Copy and Download in the payload toolbar keep the original source.'],
         ['Is the JSON sent to a server?', 'Payload editing, formatting, validation and comparison run locally in your browser. There is no account or server upload step.'],
         ['Can I work with invalid JSON?', 'You can paste and edit invalid JSON. Syntax feedback helps locate the error; the structural tree becomes available when the document can be parsed.'],
         ['Will my JSON be there after I refresh?', 'Documents are kept in memory. Download each document before refreshing or closing the page. Only the last selected work mode is remembered.'],
@@ -26,13 +27,14 @@ export const topics = [
     },
     tr: {
       nav: 'JSON editörü', title: 'Online JSON Editörü ve Formatlama | MaptelaBridge', h1: 'JSON payloadlarını incelemek için bir editör',
-      description: 'Tarayıcıda JSON düzenle, formatla ve doğrula. İç içe alanları incele, iki belgeyi karşılaştır ve JSON dosyanı indir. MaptelaBridge ücretsiz çalışır.',
+      description: 'Tarayıcıda JSON düzenle, formatla ve doğrula. İç içe alanları ve loglardaki gömülü JSON’u incele, iki belgeyi karşılaştır ve orijinal payloadı indir.',
       intro: 'Bir JSON istek, yanıt veya entegrasyon örneğini MaptelaBridge’e yapıştırarak yapısını inceleyebilir, sözdizimi hatalarını bulabilir ve içeriğini düzenleyebilirsin. Payload tarayıcında işlenir.',
       benefits: ['Sıkıştırılmış JSON’u sayı metinlerini ve string kaçışlarını koruyarak formatla.', 'Sözdizimi hatasını gör ve bildirilen konuma git.', 'Nesne ve dizileri aramalı ağaç görünümünde incele veya iki belgeyi yan yana aç.'],
       steps: ['Editor modunu aç ve format listesinden JSON seç.', 'Payloadı yapıştır veya Upload ile UTF-8 dosya yükle.', 'Format düğmesini ya da Ctrl / Command + Enter kısayolunu kullan. Hata mesajına tıklayarak sözdizimi hatasının konumuna gidebilirsin.', 'Ağaç simgesiyle iç içe alanları incele. Split view varsayılan olarak açıktır; tek belge için bu seçeneği kapat.', 'JSON dosyanı saklamak için Download düğmesine bas. Editor modunda Ctrl / Command + S, aktif belgeyi indirir.'],
       detailTitle: 'Orijinal metni koruyarak alanları incele',
       details: ['Formatlama; büyük sayıların yazımını, tekrarlanan anahtarları, üslü gösterimi ve string kaçışlarını korur. Uzun kimlikler ve hassas sayı metinleri içeren entegrasyon payloadlarında bu ayrım önemlidir.', 'Ağaç görünümü dizinin elemanlarını ve tekrarlanan anahtarları ayrı gösterir. Alan yolları, geçici yer imleri ve bul/değiştir araçları belgede gezinmeyi kolaylaştırır; kod editörünün geri alma geçmişi korunur.', 'İki JSON belgesini karşılaştırmak için Split view açıkken Show differences seç. Karşılaştırma metin bazlıdır; girinti, anahtar sırası ve boşluklar fark olarak görünebilir.'],
       questions: [
+        ['Log içindeki gömülü JSON’u açabilir miyim?', 'İki Editor bölmesinden birinde Log view açarak mesajları ve JSON taşıyan string alanlarını tek, girintili kod görünümünde okuyabilirsin. Copy view bu gösterimi kopyalar; payload araç çubuğundaki Copy ve Download, orijinal kaynağı korur.'],
         ['JSON verisi sunucuya gönderiliyor mu?', 'Düzenleme, formatlama, doğrulama ve karşılaştırma tarayıcıda yapılır. Hesap açma veya payloadı sunucuya yükleme adımı yoktur.'],
         ['Hatalı JSON ile çalışabilir miyim?', 'Hatalı JSON’u yapıştırıp düzenleyebilirsin. Sözdizimi mesajı hata konumunu bulmana yardımcı olur; belge ayrıştırılabilir hale geldiğinde ağaç görünümü kullanılabilir.'],
         ['Sayfayı yenileyince belgem kalır mı?', 'Belgeler bellekte tutulur. Sayfayı yenilemeden veya kapatmadan önce her belgeyi indir. Yalnızca son seçilen çalışma modu hatırlanır.'],
@@ -72,6 +74,45 @@ export const topics = [
         ['Payloadlar çevrimiçi kaydediliyor mu?', 'Payloadlar tarayıcı belleğinde tutulur. Sayfayı yenilemeden önce belgeyi indir. Mapping modunda Export Excel, düzenlenebilir entegrasyon çalışma alanını dosyaya kaydeder.'],
       ],
       imageAlt: 'JSON belgesinin yanında XML belgesi bulunan yan yana payload editörü',
+    },
+  },
+  {
+    slug: 'log-viewer', mode: 'editor', image: 'log-viewer.png',
+    example: {
+      label: { en: 'Messages with embedded JSON', tr: 'Gömülü JSON içeren mesajlar' },
+      code: JSON.stringify({ 'checkout.processOrder': ['paymentType creditCard', 'currentBalances {"creditCard":1250,"point":0}', '[ORDER] SUCCESS {"statusCode":202,"response":{"accepted":true}}'] }, null, 2),
+    },
+    en: {
+      nav: 'Log viewer', title: 'Log Viewer & Embedded JSON Formatter | MaptelaBridge',
+      h1: 'Read logs with embedded JSON in one code view',
+      description: 'Read JSON logs and escaped JSON strings online. Expand embedded JSON, indent messages and inspect JSONL files in a read-only browser view with MaptelaBridge.',
+      intro: 'Logs often combine ordinary messages with JSON stored inside strings. MaptelaBridge opens those embedded JSON fragments in one indented, syntax-highlighted code view while keeping the original payload unchanged.',
+      benefits: ['Read message groups, prefixed JSON and JSON-encoded string fields without fixed field names.', 'Use folding, find and text selection in the same code-style view.', 'Keep the original document for editing, comparison, copying and downloads.'],
+      steps: ['Open Editor and paste a log into either pane, or upload a JSON, .log, .jsonl or .ndjson file.', 'Choose the Log view icon beside the tree icon in that pane’s toolbar.', 'Read messages on separate lines and inspect the indented JSON embedded in text or string values.', 'Fold sections, use Ctrl / Command + F to find text, or choose Copy view to copy the displayed log.', 'Return to Code to edit the original. Copy and Download in the payload toolbar keep the original document.'],
+      detailTitle: 'Embedded JSON formatting without changing the source',
+      details: ['A response can contain a JSON-encoded body string, and a log message can combine a label such as currentBalances with a JSON object. The viewer recognizes content structure rather than requiring particular field names. Each Editor pane has its own Log view.', 'Log view is a reading representation. It decodes JSON string layers and indents objects and arrays while retaining exact number text and duplicate keys. The displayed mix of messages and JSON is not necessarily a valid JSON document; use the original payload for API requests.', 'Incomplete or truncated input is arranged for reading where possible. Cut markers such as ... remain visible; the viewer does not recover or invent missing data. JSON/XML validation messages are hidden in Log view and return in Code.', 'Inspection runs in a local worker. The view is read-only and does not change the selected payload format, source text or undo history. Return to Code to edit or format the source, and download it before refreshing.'],
+      questions: [
+        ['Can it open escaped JSON inside a log?', 'Yes. Complete embedded JSON objects and arrays, JSON-encoded string fields and prefixed messages can be expanded for reading. No body, request or response field name is required.'],
+        ['Does Log view repair invalid JSON?', 'No. Incomplete content is formatted for inspection without filling in missing values or delimiters. The original source remains unchanged.'],
+        ['What is the difference between Copy view and Download?', 'Copy view copies the readable presentation. Copy and Download in the payload toolbar keep the original document, including its escapes and line endings.'],
+      ],
+      imageAlt: 'MaptelaBridge Log view with indented messages and embedded JSON beside a JSON-encoded response body',
+    },
+    tr: {
+      nav: 'Log görüntüleyici', title: 'Log Görüntüleyici ve Gömülü JSON Formatlama | MaptelaBridge',
+      h1: 'Gömülü JSON içeren logları tek kod görünümünde oku',
+      description: 'JSON loglarını ve kaçış karakterli JSON metinlerini tarayıcıda incele. Gömülü JSON’u aç, mesajları girintile ve JSONL dosyalarını MaptelaBridge ile oku.',
+      intro: 'Loglar, düz mesajlarla string içinde saklanan JSON’u birlikte içerebilir. MaptelaBridge bu gömülü JSON parçalarını tek, girintili ve renklendirilmiş kod görünümünde açar; orijinal payloadı korur.',
+      benefits: ['Sabit alan adlarına bağlı olmadan mesaj gruplarını, önekli JSON’u ve JSON taşıyan string alanlarını oku.', 'Aynı kod görünümünde bölümleri katla, metin ara ve seçerek kopyala.', 'Düzenleme, karşılaştırma, kopyalama ve indirme için orijinal belgeyi koru.'],
+      steps: ['Editor modunu açıp iki bölmeden birine log yapıştır veya JSON, .log, .jsonl ya da .ndjson dosyası yükle.', 'İlgili bölmenin araç çubuğunda, ağaç simgesinin yanındaki Log view simgesini seç.', 'Mesajları ayrı satırlarda, metin ve string alanlarına gömülmüş JSON’u girintili olarak incele.', 'Bölümleri katla, Ctrl / Command + F ile metin ara veya görünen logu kopyalamak için Copy view seç.', 'Orijinali düzenlemek için Code görünümüne dön. Payload araç çubuğundaki Copy ve Download, orijinal belgeyi korur.'],
+      detailTitle: 'Kaynak veriyi değiştirmeden embedded JSON görüntüleme',
+      details: ['Bir yanıtta body alanı JSON metni taşıyabilir; bir log mesajında currentBalances gibi bir etiketin yanında JSON nesnesi bulunabilir. Görüntüleyici belirli alan adlarını değil, içeriğin yapısını tanır. İki Editor bölmesinin Log görünümü bağımsızdır.', 'Log view bir okuma gösterimidir. JSON string katmanlarını açıp nesne ve dizileri girintiler; sayıların tam yazımını ve tekrarlanan anahtarları korur. Mesajlarla JSON’un birlikte gösterimi geçerli bir JSON belgesi olmak zorunda değildir; API isteklerinde orijinal payloadı kullan.', 'Eksik veya kesilmiş içeriğin mevcut bölümleri mümkün olduğunca okunur düzenlenir. ... gibi kesinti işaretleri korunur; eksik veri geri getirilmez veya uydurulmaz. JSON/XML doğrulama mesajları Log görünümünde gizlenir ve Code görünümünde geri gelir.', 'İnceleme tarayıcıdaki bir worker içinde yapılır. Görünüm salt okunurdur; seçilen payload formatını, kaynak metni veya geri alma geçmişini değiştirmez. Düzenlemek ve formatlamak için Code görünümüne dön; sayfayı yenilemeden önce belgeyi indir.'],
+      questions: [
+        ['Log içindeki kaçış karakterli JSON’u açabilir miyim?', 'Evet. Tam gömülü JSON nesne ve dizileri, JSON taşıyan string alanları ve önekli mesajlar okuma için açılabilir. Alan adının body, request veya response olması gerekmez.'],
+        ['Log görünümü hatalı JSON’u onarır mı?', 'Hayır. Eksik içerik, kayıp değerler veya kapatma karakterleri tamamlanmadan inceleme için düzenlenir. Orijinal kaynak değişmez.'],
+        ['Copy view ile Download arasındaki fark nedir?', 'Copy view okunur gösterimi kopyalar. Payload araç çubuğundaki Copy ve Download ise kaçış karakterleri ve satır sonları dahil orijinal belgeyi korur.'],
+      ],
+      imageAlt: 'Bir yanda girintili mesajlar ve gömülü JSON içeren MaptelaBridge Log görünümü, diğer yanda JSON metni taşıyan yanıt gövdesi',
     },
   },
   {
@@ -146,18 +187,18 @@ export const topics = [
 
 export const overview = {
   en: {
-    title: 'JSON/XML Editor, Diff & Mapping Guides | MaptelaBridge', h1: 'Inspect payloads. Compare changes. Map fields.',
-    description: 'Learn how to edit JSON and XML, inspect IDoc XML, compare payloads and document field mappings in Excel with the free MaptelaBridge browser tools.',
+    title: 'JSON/XML, Log Viewer, Diff & Mapping Guides | MaptelaBridge', h1: 'Inspect payloads. Compare changes. Map fields.',
+    description: 'Learn to edit JSON/XML, inspect IDoc XML, read logs with embedded JSON, compare payloads and document field mappings in Excel with MaptelaBridge.',
     intro: 'MaptelaBridge brings payload inspection and integration documentation into one browser workspace. Choose a guide below for a concrete task, or open the app and start with your own sample.',
-    benefits: ['JSON, XML and IDoc XML inspection, formatting and syntax feedback.', 'Editable text comparison for two independent documents.', 'Source–target field matching, review notes and an Excel workspace you can reopen.'],
+    benefits: ['Embedded JSON log reading in one code-style view.', 'JSON, XML and IDoc XML inspection, formatting and syntax feedback.', 'Editable text comparison for two independent documents.', 'Source–target field matching, review notes and an Excel workspace you can reopen.'],
     detailTitle: 'Choose the workspace for your task',
     details: ['Editor is for reading and editing individual documents. Split view is enabled by default for two documents side by side; Show differences compares their text. Mapping has separate source and target payloads, a field mapping table and analysis notes.', 'The app remembers the last selected mode, while documents and analysis stay in browser memory. Use Download for Editor documents and Export Excel for a Mapping workspace before refreshing.', 'Processing happens in your browser without an account or payload uploads to a server. The source code is available on GitHub. These tools help inspect and document integrations; they do not execute transformations.'],
   },
   tr: {
-    title: 'JSON/XML Editörü, Karşılaştırma ve Mapping Rehberleri | MaptelaBridge', h1: 'Payloadları incele. Farkları karşılaştır. Alanları eşleştir.',
-    description: 'JSON ve XML düzenleme, IDoc XML inceleme, payload karşılaştırma ve Excel alan eşleştirme dokümanı hazırlama için ücretsiz MaptelaBridge rehberleri.',
+    title: 'JSON/XML, Log Görüntüleme ve Mapping Rehberleri | MaptelaBridge', h1: 'Payloadları incele. Farkları karşılaştır. Alanları eşleştir.',
+    description: 'JSON/XML düzenleme, gömülü JSON içeren logları okuma, IDoc XML inceleme, payload karşılaştırma ve Excel mapping dokümanı için MaptelaBridge rehberleri.',
     intro: 'MaptelaBridge, payload inceleme ve entegrasyon dokümantasyonunu tarayıcıda bir araya getirir. Aşağıdan ihtiyacına uygun rehberi seçebilir veya uygulamayı açıp kendi örneğinle başlayabilirsin.',
-    benefits: ['JSON, XML ve IDoc XML inceleme, formatlama ve sözdizimi kontrolü.', 'İki bağımsız belge için düzenlenebilir metin karşılaştırması.', 'Kaynak–hedef alan eşleştirme, analiz notları ve yeniden açılabilen Excel çalışma alanı.'],
+    benefits: ['Gömülü JSON içeren logları tek kod görünümünde okuma.', 'JSON, XML ve IDoc XML inceleme, formatlama ve sözdizimi kontrolü.', 'İki bağımsız belge için düzenlenebilir metin karşılaştırması.', 'Kaynak–hedef alan eşleştirme, analiz notları ve yeniden açılabilen Excel çalışma alanı.'],
     detailTitle: 'İhtiyacına uygun çalışma alanını seç',
     details: ['Editor, tek tek belgeleri okumak ve düzenlemek içindir. Split view varsayılan olarak iki belgeyi yan yana açar; Show differences metinlerini karşılaştırır. Mapping ise ayrı kaynak ve hedef payloadları, alan eşleştirme tablosu ve analiz notları sunar.', 'Uygulama son seçilen modu hatırlar; belgeler ve analiz tarayıcı belleğinde kalır. Sayfayı yenilemeden önce Editor belgelerini Download, Mapping çalışma alanını Export Excel ile kaydet.', 'İşlemler hesap açmadan ve payloadı sunucuya yüklemeden tarayıcıda yapılır. Kaynak kodu GitHub’da açıktır. Araçlar entegrasyonları incelemeye ve belgelemeye yardımcı olur; dönüşüm kurallarını çalıştırmaz.'],
   },

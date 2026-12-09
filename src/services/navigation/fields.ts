@@ -142,7 +142,6 @@ export function findFieldLocations(index: FieldIndex | undefined, path: string, 
   const normalized = canonicalPath(path, format, true)
   if (!normalized) return []
   if (format !== 'JSON') return index.locations.filter(location => location.path === normalized)
-  // Quoted keys remain literal, including keys that contain [] or regex characters.
   const pattern = normalized.split(/(\[(?:"(?:\\.|[^"\\])*"|)\])/g).map(part => part === '[]' ? '\\[\\d+\\]' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')
   const matcher = new RegExp(`^${pattern}$`)
   return index.locations.filter(location => matcher.test(location.path))

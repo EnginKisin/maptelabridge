@@ -14,7 +14,7 @@ test.afterEach(async ({ page }) => { expect(browserErrors.get(page)).toEqual([])
 
 async function ready(page: Page) {
   await page.goto('/')
-  await expect(page).toHaveTitle('MaptelaBridge — JSON/XML Editor, Diff & Field Mapping')
+  await expect(page).toHaveTitle('MaptelaBridge — JSON/XML Editor, Log Viewer, Diff & Mapping')
   await page.getByRole('navigation', { name: 'Work mode' }).getByRole('button', { name: 'Mapping', exact: true }).click()
   await expect(page.getByRole('link', { name: 'MaptelaBridge', exact: true })).toBeVisible()
   await expect(page.locator('.mapping-workbench .monaco-editor')).toHaveCount(2)
@@ -437,7 +437,7 @@ test('analysis report includes filtered-out mappings and complete printable payl
   await page.emulateMedia({ media: 'screen' })
   await report.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(report).toHaveCount(0)
-  await expect(page).toHaveTitle('MaptelaBridge — JSON/XML Editor, Diff & Field Mapping')
+  await expect(page).toHaveTitle('MaptelaBridge — JSON/XML Editor, Log Viewer, Diff & Mapping')
   await expect(page.getByLabel('INTEGRATION WORKSPACE')).toHaveValue('İstanbul & Order analysis')
   await expect(page.locator('.workspace-state')).toHaveText('Unsaved changes')
   await page.getByRole('tab', { name: /Field Mapping/ }).click()
@@ -776,7 +776,6 @@ test('live JSON discovery adds requested fields, retains missing mappings and su
   await expect(page.getByRole('img', { name: 'Source field not found: customerId', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Review payload fields', exact: true })).not.toContainText('new')
   await expect(page.getByLabel('source field 5', { exact: true })).toHaveValue('items[].quantity')
-  // A returning field clears the warning without discarding manual rules/notes.
   await replacePayload(page, 'source', content.replace('"amount":750', '"amount":750,"customerId":"C100"'))
   await expect(page.getByRole('button', { name: 'Show missing mappings', exact: true })).toHaveCount(0)
   await expect(page.getByLabel('Transformation rule 2', { exact: true })).toHaveValue('Lookup')
@@ -812,7 +811,6 @@ test('selected source and target fields create one mapping and round trip throug
   await expect(dialog.getByRole('button', { name: 'Select source field warehouseCode', exact: true })).toHaveCount(0)
   await dialog.getByLabel('Filter source fields').fill('')
   await dialog.getByRole('button', { name: 'Select source field region', exact: true }).click()
-  // A source selection without a target does not create a draft or mapping.
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(trigger).toContainText('2 new')
   await expect(page.getByLabel('source field 4', { exact: true })).toHaveValue('warehouseCode')
@@ -860,7 +858,6 @@ test('prepared matches can be edited, removed, checked for duplicates and saved 
   await dialog.getByRole('button', { name: 'Cancel edit', exact: true }).click()
   await expect(prepared.locator('li').first()).toContainText('Order.Region')
   await dialog.getByRole('button', { name: 'Edit match 1', exact: true }).click()
-  // Editing to an existing prepared pair must be rejected as well.
   await select('source', 'region')
   await select('target', 'Order.WarehouseCode')
   await expect(dialog.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled()
@@ -974,7 +971,6 @@ test('field groups collapse independently, expand for search and reveal a match 
   await dialog.getByRole('button', { name: 'View source sample items[].sku', exact: true }).click()
   const sample = page.getByRole('dialog', { name: 'Field sample', exact: true })
   await expect(sample.getByLabel('Full field sample')).toHaveValue('"A"')
-  // Escape closes only the sample, retaining the pending match and field review.
   await page.keyboard.press('Escape')
   await expect(sample).toHaveCount(0)
   await expect(dialog).toBeVisible()
@@ -1016,7 +1012,6 @@ test('field samples retain exact values and expose long JSON and XML content wit
   await sample.getByRole('button', { name: 'Close sample', exact: true }).click()
   await expect(dialog.getByRole('button', { name: 'Select target field Root.Text', exact: true }).locator('.discovery-example code')).toHaveText('<tag/>')
   await expect(dialog.getByRole('button', { name: 'Select target field Root.Empty', exact: true }).locator('.discovery-example code')).toHaveText('(empty)')
-  // Inspecting target examples is available even before choosing a source.
   await dialog.getByRole('button', { name: 'View target sample Root.@code', exact: true }).click()
   await expect(sample.getByLabel('Full field sample')).toHaveValue('code="A&amp;B"')
   await sample.getByRole('button', { name: 'Close sample', exact: true }).click()

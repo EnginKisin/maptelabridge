@@ -1,10 +1,10 @@
 # MaptelaBridge
 
-**Payload Editor & Mapping Workspace**
+**Payload Editor, Log Viewer & Mapping Workspace**
 
 [Open MaptelaBridge](https://maptelabridge.com/) · [English guides](https://maptelabridge.com/guides/) · [Türkçe rehberler](https://maptelabridge.com/tr/guides/)
 
-MaptelaBridge is a browser-based tool for inspecting and editing payloads and documenting integrations. Use **Editor** for JSON, XML, IDoc, text, and SQL, or switch to **Mapping** to compare source and target payloads, write field mappings, and record analysis notes.
+MaptelaBridge is a browser-based tool for inspecting and editing payloads and documenting integrations. Use **Editor** for JSON, XML, IDoc, text, SQL, and logs with embedded JSON, or switch to **Mapping** to compare source and target payloads, write field mappings, and record analysis notes.
 
 During an integration meeting, you can keep both payloads on screen and document how their fields should connect. Save the whole analysis in one Excel file, then import the same file later to continue your work.
 
@@ -16,6 +16,7 @@ MaptelaBridge is an analysis and documentation tool. It does not call integratio
 
 - **Two independent work modes:** Editor has its own documents; Mapping has separate source and target payloads, field mappings, and analysis notes. Each mode keeps its own content while you work. The app remembers only your last mode.
 - **Document editor:** Editor starts with Split view enabled for two independent documents side by side. Turn off Split view to inspect one document in a full-width editor. Each pane has its own format, validation, tree navigation, and file download. Drag the divider to resize the panes; closing Split view keeps the second document in memory.
+- **Embedded JSON log viewer in Editor:** Use the Log view icon for one read-only code view with messages on separate lines and embedded JSON decoded, indented, and syntax highlighted. Field names are unrestricted. Use folding, find, selection, or Copy view to read and copy the displayed log. The original payload, exact number text, duplicate keys, and editor undo history are preserved. Incomplete input is formatted for reading without filling missing data.
 - **Text comparison in Editor:** In Split view, choose Show differences to compare both payloads with removed/added lines and changed characters, synchronized scrolling, and previous/next navigation. All formats work, including invalid JSON or XML. Whitespace is included; edits update the open documents immediately.
 - **Mapping editors:** View and edit Source Request and Target Request together with Monaco Editor.
 - **Mapping review:** Mark each mapping as Draft, Needs clarification, or Completed; filter by review status and save the states in Excel.
@@ -79,6 +80,8 @@ Open the address printed by Vite. It is normally `http://127.0.0.1:5173`.
 When you open the app, it restores your last selected work mode when browser storage is available. For example, leaving the app in **Mapping** makes the next visit open **Mapping**. If there is no saved preference, or browser storage is unavailable, it opens **Editor**. Use the mode buttons at the top to choose either workspace. A tool link from a guide can open Editor or Mapping explicitly; after opening, the mode preference works as usual.
 
 In **Editor**, start with two blank documents side by side, with **Split view** enabled by default. Paste or load a file, choose its format, and use the formatting, validation, and tree tools to inspect it. Turn off **Split view** to use a single full-width document, without document tabs or source/target roles. **Download** saves a pane’s document; Ctrl / ⌘ + S saves the active document in its selected format. Closing the second pane keeps its content, editor history, and bookmarks until the page is closed. **Workspace options (⋯) → New document** starts over in the active pane after confirmation.
+
+**Log view** is an optional code-style reading view in each Editor pane, independent of Code, Tree, and the other pane. Use its scroll-shaped toolbar icon after pasting a log. Messages appear on separate lines; JSON embedded in strings is expanded and indented in the same code area. Fold sections, find text, select it, or use **Copy view** to copy the complete displayed text. Copy and Download in the payload toolbar keep the original source. Return to Code to edit or format the original; Esc inside Log view returns to Code. For incomplete input, the view keeps cut markers and existing fragments without inventing missing data. Payload validation messages are hidden in Log view and shown again in Code or Tree. Editor accepts `.log`, `.jsonl`, and `.ndjson` files as Plain Text. Log inspection runs in a local worker and does not send log content to a server.
 
 In Split view, **Show differences** opens an editable text comparison. Red marks removed content on the left; green marks added content on the right. The summary separates **change groups**, **added lines**, and **removed lines**. Two consecutive inserted lines count as one group and two added lines. Replacing one line counts as one removed line and one added line. This counts text lines in JSON, XML, IDoc XML, Plain Text, and SQL; wrapped rows do not add to the count. Use **Previous difference** and **Next difference** to move between groups. Both panes scroll together. Leading/trailing whitespace and indentation count as differences. If only line endings differ, a message explains that distinction. Edit either side directly to update the differences as you type. Both views share the same documents and undo history; Ctrl / ⌘ + S downloads the current text of the focused side, and Ctrl / ⌘ + Enter formats it. **Close comparison** returns to the regular editors with your changes, bookmarks, and tree views intact. These comparison controls are available only in Editor.
 
@@ -316,12 +319,15 @@ Tests cover JSON/XML formatting, invalid payloads, field discovery and path grou
 
 Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover edits, source-first pairing, batch edits/removal, duplicate checks, group expansion and search, exact/full field samples, confirmation before discarding unsaved matches, file loading, clipboard copy, and real Excel downloads and imports. Guide tests check unique titles and descriptions, canonical URLs, reciprocal language alternates, every sitemap page and its local links/assets, mobile reading with JavaScript disabled, and opening the correct tool without navigating away from an existing analysis. Tests also check for browser errors and unwanted external requests in the workspace test.
 
+Log checks cover arbitrary field names, prefixed messages, nested JSON string layers, exact large numbers and duplicate keys, readable partial formatting of incomplete input, JSONL uploads, safe syntax highlighting, full Copy view output, independent panes, and preservation of source downloads, comparison, and editor undo history. The real payload examples used during development are not included in the repository.
+
 Local browser checks have been run with Chromium. Firefox and Safari have not yet been tested.
 
 ## Current limits
 
 | Area | Limit |
 | --- | --- |
+| Log view | 2,097,152 UTF-16 units, 20,000 nodes, 64 structural levels, 4 nested JSON decoding layers, and 5,000 text/JSONL lines; larger or incomplete input stays available in Code |
 | Payload file loading | 20 MB per file, read as UTF-8 |
 | Excel import | 50 MB compressed; archive headers must report no more than 160 MB when expanded |
 | Workspace export/import | 40 MB of serialized UTF-8 text |
@@ -345,7 +351,7 @@ Monaco adds a large JavaScript bundle. It is included locally so the editor does
 ```text
 src/
   components/
-    editor/          Payload editors, tree view, and editable text comparison
+    editor/          Payload editors, log reading, tree view, and editable text comparison
     layout/          Dialogs and shared buttons
     mapping/         Mapping table and field review
     notes/           Analysis notes editor
@@ -356,6 +362,7 @@ src/
     discovery/       Field scanning and path checks
     excel/           Workbook format, text handling, and workers
     formatting/      JSON/XML formatting
+    logs/            Embedded JSON log reading, presentation, and local worker
     navigation/      Field locations, tree data, and source positions
     payload/         Raw payload download filenames and types
     validation/      Payload syntax checks
@@ -376,6 +383,7 @@ The app remains the home page. **Guides** in the app footer and the links in **S
 | Overview | `/guides/` | `/tr/guides/` |
 | JSON editor and formatter | `/guides/json-editor/` | `/tr/guides/json-editor/` |
 | XML / IDoc XML editor | `/guides/xml-editor/` | `/tr/guides/xml-editor/` |
+| Log viewer and embedded JSON | `/guides/log-viewer/` | `/tr/guides/log-viewer/` |
 | Text comparison | `/guides/payload-diff/` | `/tr/guides/payload-diff/` |
 | Field mapping and Excel | `/guides/field-mapping/` | `/tr/guides/field-mapping/` |
 
@@ -385,7 +393,7 @@ Edit guide content in [site/content.mjs](site/content.mjs) and guide styling in 
 
 The Vite development server resolves guide directory URLs such as `/guides/` and `/tr/guides/json-editor/` to their generated `index.html` files. Missing pages return 404 instead of opening the application. After changing Vite configuration, let the dev server restart or restart `npm run dev` manually.
 
-The home page has a descriptive JSON/XML editor, diff and mapping title, a canonical URL, sharing metadata, and WebSite/WebApplication structured data. Guides have their own titles/descriptions, canonical URLs, English/Turkish `hreflang` alternates and breadcrumb data. The existing Google verification tag is retained. The root sitemap lists the app and all guide URLs; `robots.txt` points to it and allows crawling of the site and its assets. Guides use the same production-only Cloudflare Web Analytics loader as the app; workspace content is not included in analytics.
+The home page has a descriptive JSON/XML editor, log viewer, diff and mapping title, a canonical URL, sharing metadata, and WebSite/WebApplication structured data. Guides have their own titles/descriptions, canonical URLs, English/Turkish `hreflang` alternates and breadcrumb data. The existing Google verification tag is retained. The root sitemap lists the app and all guide URLs; `robots.txt` points to it and allows crawling of the site and its assets. Guides use the same production-only Cloudflare Web Analytics loader as the app; workspace content is not included in analytics.
 
 After publishing, submit **https://maptelabridge.com/sitemap.xml** in Search Console's **Sitemaps** report. Inspect the updated home page and a few guide URLs, and request indexing when appropriate. These changes help describe and discover the site; they do not guarantee indexing, rankings, a particular snippet or a rich result. Follow Google's [JavaScript SEO guidance](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
 

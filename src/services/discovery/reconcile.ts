@@ -33,7 +33,6 @@ export function fieldMatchKey(pair: FieldMatch, discoveries: Record<Side, FieldD
   return JSON.stringify([canonicalPath(pair.source, discoveries.source.format), canonicalPath(pair.target, discoveries.target.format)])
 }
 
-// Validate the entire batch before creating rows so a stale pair cannot cause a partial save.
 export function matchDiscoveredFieldPairs(rows: MappingRow[], discoveries: Record<Side, FieldDiscovery>, pairs: FieldMatch[]): MappingRow[] {
   if (!pairs.length || Object.values(discoveries).some(discovery => discovery.state !== 'ready' && discovery.state !== 'limited')) return rows
   const paths = { source: new Set(discoveries.source.fields.map(field => field.path)), target: new Set(discoveries.target.fields.map(field => field.path)) }

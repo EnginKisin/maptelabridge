@@ -17,6 +17,20 @@ import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
 import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker'
 
 self.MonacoEnvironment = { getWorker: (_moduleId, label) => label === 'json' ? new JsonWorker() : new EditorWorker() }
+monaco.languages.register({ id: 'maptelabridge-log' })
+monaco.languages.setMonarchTokensProvider('maptelabridge-log', {
+  unicode: true,
+  tokenizer: { root: [
+    [/"(?:\\.|[^"\\])*"(?=\s*:)/, 'string.key.json'],
+    [/"(?:\\.|[^"\\])*"?/, 'string.value.json'],
+    [/\b(?:true|false|null)\b/, 'keyword'],
+    [/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/, 'number'],
+    [/[{}\[\]]/, 'delimiter.bracket'],
+    [/[,:]/, 'delimiter'],
+    [/[\p{L}_$][\p{L}\p{N}_$.-]*/u, ''],
+  ] },
+})
+monaco.languages.setLanguageConfiguration('maptelabridge-log', { brackets: [['{', '}'], ['[', ']']] })
 monaco.languages.json.jsonDefaults.setDiagnosticsOptions({ validate: false, enableSchemaRequest: false })
 monaco.editor.defineTheme('maptelabridge-dark', {
   base: 'vs-dark', inherit: true, rules: [
