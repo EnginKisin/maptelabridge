@@ -104,7 +104,7 @@ test('both comparison panes are editable and keep changes and undo across views'
   const modes = page.getByRole('navigation', { name: 'Work mode' })
   await modes.getByRole('button', { name: 'Mapping', exact: true }).click()
   await expect(page.locator('.workspace-state')).toHaveText('Sample workspace')
-  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
 })
 
 test('normal editors fill their panes after comparison and window resizing', async ({ page }, testInfo) => {

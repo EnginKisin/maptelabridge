@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { blankWorkspace, newMapping, sampleWorkspace } from '../../models/workspace'
+import { blankWorkspace, newMapping } from '../../models/workspace'
+import { mappedWorkspace } from '../../../tests/fixtures/workspace'
 import { exportWorkbook, importWorkbook } from '../excel/workbook'
 import { discoverFields, DISCOVERY_LIMITS } from './discover'
 import { addDiscoveredFields, fieldPresence, matchDiscoveredFields, matchDiscoveredFieldPairs, unmappedFields } from './reconcile'
@@ -89,7 +90,7 @@ describe('XML and IDoc field discovery', () => {
 
 describe('Conservative reconciliation', () => {
   it('matches selected JSON and XML fields in one row without changing existing analysis', () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     const snapshot = structuredClone(original)
     const discoveries = {
       source: discoverFields('{"warehouseCode":"W1"}', 'JSON'),
@@ -147,6 +148,42 @@ describe('Conservative reconciliation', () => {
     expect(() => matchDiscoveredFieldPairs(rows, discoveries, [{ source: 'id', target: 'code' }, { source: 'id', target: 'other' }])).toThrow('10,000')
     expect(rows).toHaveLength(9_999)
   })
+  it('adds constant and discovered matches together, preserving exact default values', () => {
+    const discoveries = { source: discoverFields('{"id":1}', 'JSON'), target: discoverFields('{"id":1,"region":"","enabled":false}', 'JSON') }
+    const added = matchDiscoveredFieldPairs([], discoveries, [
+      { source: 'id', target: 'id' },
+      { source: '', target: 'region', constant: true, defaultValue: '  İstanbul 😃  ' },
+      { source: '', target: 'enabled', constant: true, defaultValue: 'false' },
+    ])
+    expect(added).toHaveLength(3)
+    expect(added[0]).toMatchObject({ source: 'id', target: 'id', rule: 'Direct', defaultValue: '' })
+    expect(added[1]).toMatchObject({ source: '', target: 'region', rule: 'Constant', defaultValue: '  İstanbul 😃  ', reviewStatus: 'Draft' })
+    expect(added[2]).toMatchObject({ source: '', target: 'enabled', rule: 'Constant', defaultValue: 'false' })
+    expect(fieldPresence(added[1].source, discoveries.source)).toBe('unknown')
+  })
+  it('allows constants with no usable source, but still validates targets and mixed batches', () => {
+    const empty: ReturnType<typeof newMapping>[] = []
+    const target = discoverFields('{"code":1}', 'JSON')
+    const pair = { source: '', target: 'code', constant: true }
+    for (const source of [discoverFields('', 'JSON'), discoverFields('{', 'JSON'), discoverFields('text', 'Plain Text')]) {
+      expect(matchDiscoveredFieldPairs(empty, { source, target }, [pair])[0]).toMatchObject({ source: '', rule: 'Constant', defaultValue: '' })
+      expect(matchDiscoveredFieldPairs(empty, { source, target }, [pair, { source: 'id', target: 'code' }])).toBe(empty)
+    }
+    const discoveries = { source: discoverFields('{"id":1}', 'JSON'), target }
+    expect(matchDiscoveredFieldPairs(empty, discoveries, [{ ...pair, source: 'id' }])).toBe(empty)
+    expect(matchDiscoveredFieldPairs(empty, discoveries, [{ ...pair, target: 'missing' }])).toBe(empty)
+    expect(matchDiscoveredFieldPairs(empty, { ...discoveries, target: { ...target, state: 'pending' } }, [pair])).toBe(empty)
+  })
+  it('rejects duplicate constant targets atomically and includes constants in the row limit', () => {
+    const discoveries = { source: discoverFields('', 'JSON'), target: discoverFields('{"code":1,"other":2}', 'JSON') }
+    const pair = { source: '', target: 'code', constant: true, defaultValue: '0' }
+    const empty: ReturnType<typeof newMapping>[] = []
+    expect(matchDiscoveredFieldPairs(empty, discoveries, [pair, { ...pair, defaultValue: '1' }])).toBe(empty)
+    const existing = [{ ...newMapping(), target: '["code"]' }]
+    expect(matchDiscoveredFieldPairs(existing, discoveries, [{ ...pair, target: 'other' }, pair])).toBe(existing)
+    const full = Array.from({ length: 10_000 }, newMapping)
+    expect(() => matchDiscoveredFieldPairs(full, discoveries, [pair])).toThrow('10,000')
+  })
   it('allows a pair in the last available row and rejects exceeding the limit', () => {
     const rows = Array.from({ length: 9_999 }, newMapping)
     const discoveries = { source: discoverFields('{"id":1}', 'JSON'), target: discoverFields('{"code":1,"other":2}', 'JSON') }
@@ -156,7 +193,7 @@ describe('Conservative reconciliation', () => {
     expect(rows).toHaveLength(9_999)
   })
   it('adds one-sided rows only on request, avoids duplicates, and preserves manual analysis', () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     const snapshot = structuredClone(original)
     const discovery = discoverFields('{"orderId":"12345","customerId":"C100","amount":750,"warehouseCode":"WH1"}', 'JSON')
     expect(unmappedFields(original.mappings, discovery, 'source').map(field => field.path)).toEqual(['warehouseCode'])
@@ -174,7 +211,7 @@ describe('Conservative reconciliation', () => {
     expect(fieldPresence('items', discovery)).toBe('present')
   })
   it('retains removed and renamed mappings, and clears warnings when their paths return', () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     const snapshot = structuredClone(original.mappings)
     const changed = discoverFields('{"orderId":"12345","clientId":"C100","amount":750}', 'JSON')
     expect(fieldPresence(original.mappings[1].source, changed)).toBe('missing')

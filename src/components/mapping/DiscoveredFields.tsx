@@ -43,16 +43,18 @@ export function DiscoveredFields({ rows, discoveries, payloads, onAdd, onMatch, 
   const existingPairs = useMemo(() => new Set(rows.map(row => fieldMatchKey(row, discoveries))), [rows, discoveries])
   const reserved = useMemo(() => ({ source: new Set(prepared.map(pair => pair.source)), target: new Set(prepared.map(pair => pair.target)) }), [prepared])
   const capacity = Math.max(0, 10_000 - rows.length)
-  const validPair = (pair: FieldMatch) => sides.every(side => isReady(discoveries[side]) && allPaths[side].has(pair[side]))
+  const validPair = (pair: FieldMatch) => sides.every(side => side === 'source' && pair.constant ? pair.source === '' : isReady(discoveries[side]) && allPaths[side].has(pair[side]))
   const current = {
     source: isReady(discoveries.source) && allPaths.source.has(selection.source) ? selection.source : '',
     target: isReady(discoveries.target) && allPaths.target.has(selection.target) ? selection.target : '',
+    constant: selection.constant ?? false,
+    defaultValue: selection.defaultValue ?? '',
   }
   useEffect(() => {
-    setSelection(previous => previous.source === current.source && previous.target === current.target ? previous : { source: current.source, target: current.target })
+    setSelection(previous => previous.source === current.source && previous.target === current.target ? previous : { ...previous, source: current.source, target: current.target })
   }, [current.source, current.target])
   const duplicateFor = (pair: FieldMatch, exceptId: string | null = editingId) => {
-    if (!pair.source || !pair.target) return ''
+    if ((!pair.source && !pair.constant) || !pair.target) return ''
     const key = fieldMatchKey(pair, discoveries)
     if (existingPairs.has(key)) return 'This match already exists in the mapping table.'
     return prepared.some(item => item.id !== exceptId && fieldMatchKey(item, discoveries) === key) ? 'This match is already in your list.' : ''
@@ -67,7 +69,7 @@ export function DiscoveredFields({ rows, discoveries, payloads, onAdd, onMatch, 
     const error = duplicateFor(pair)
     if (error) { setMessage(error); return }
     if (!editingId && prepared.length >= capacity) { setMessage('The mapping limit has been reached. Remove a match from your list to make room.'); return }
-    if (editingId) setPrepared(previous => previous.map(item => item.id === editingId ? { ...item, ...pair } : item))
+    if (editingId) setPrepared(previous => previous.map(item => item.id === editingId ? { ...pair, id: item.id } : item))
     else setPrepared(previous => [...previous, { ...pair, id: crypto.randomUUID() }])
     setSelection(blankSelection)
     setMessage(editingId ? 'Match updated.' : 'Match added to your list. Choose another source field to continue.')
@@ -80,21 +82,21 @@ export function DiscoveredFields({ rows, discoveries, payloads, onAdd, onMatch, 
       setSelection({ source: current.source === path ? '' : path, target: editingId ? current.target : '' })
       return
     }
-    if (!editingId && !current.source) return
+    if (!editingId && !current.source && !current.constant) return
     const next = { ...current, target: current.target === path ? '' : path }
     setSelection(next)
     if (!editingId && next.target) addPair(next)
   }
   const edit = (pair: PreparedMatch) => {
     setEditingId(pair.id)
-    setSelection({ source: pair.source, target: pair.target })
+    setSelection({ source: pair.source, target: pair.target, constant: pair.constant, defaultValue: pair.defaultValue })
     setSearch({ source: '', target: '' })
     setCollapsed(previous => {
       const next = { source: new Set(previous.source), target: new Set(previous.target) }
       for (const side of sides) for (const part of fieldPathParts(pair[side])) next[side].delete(part.path)
       return next
     })
-    if (!availablePaths.source.has(pair.source) || !availablePaths.target.has(pair.target)) setShowMapped(true)
+    if ((!pair.constant && !availablePaths.source.has(pair.source)) || !availablePaths.target.has(pair.target)) setShowMapped(true)
     setMessage('')
     sourceSearchRef.current?.focus({ preventScroll: true })
   }
@@ -137,7 +139,7 @@ export function DiscoveredFields({ rows, discoveries, payloads, onAdd, onMatch, 
       if (next.has(path)) next.delete(path); else next.add(path)
       return { ...previous, [side]: next }
     })
-    const waiting = side === 'target' && !current.source && !editingId
+    const waiting = side === 'target' && !current.source && !current.constant && !editingId
     const renderField = (field: DiscoveredField, depth: number) => {
       const mapped = !availablePaths[side].has(field.path)
       const pending = reserved[side].has(field.path)
@@ -168,6 +170,13 @@ export function DiscoveredFields({ rows, discoveries, payloads, onAdd, onMatch, 
       {discovery.state !== 'ready' && <div className={`discovery-message discovery-${discovery.state}`} role="status">{discovery.state === 'pending' ? <LoaderCircle className="spin" /> : <TriangleAlert />}<span>{discovery.message}</span></div>}
       <div className="discovery-controls"><input ref={side === 'source' ? sourceSearchRef : undefined} type="search" aria-label={`Filter ${side} fields`} placeholder={`Search ${side} fields…`} value={search[side]} onChange={event => { setSearch(previous => ({ ...previous, [side]: event.target.value })); setSearchCollapsed(previous => ({ ...previous, [side]: new Set() })) }} /></div>
       <ul className="discovery-list" aria-label={`${label} fields`}>
+        {side === 'source' && <li className={`discovery-constant ${current.constant ? 'is-selected' : ''}`}>
+          <button className="discovery-field" aria-label="No source field (constant/default)" aria-pressed={current.constant} onClick={() => { setSelection(current.constant ? { source: '', target: editingId ? current.target : '' } : { source: '', target: editingId ? current.target : '', constant: true, defaultValue: '' }); setMessage('') }}>
+            <span className="discovery-field-heading"><strong>No source field</strong><span className="field-kind">Constant / default</span>{current.constant && <Check aria-hidden="true" />}</span>
+            <span className="discovery-constant-hint">Use a fixed value for a target field.</span>
+          </button>
+          {current.constant && <label className="discovery-default">Default value<input aria-label="Constant default value" placeholder="Enter a value, or leave empty" value={current.defaultValue} onChange={event => setSelection(previous => ({ ...previous, defaultValue: event.target.value }))} /></label>}
+        </li>}
         {renderEntries(groups)}
         {!fields.length && <li className="discovery-empty">{discovery.state === 'pending' ? 'Waiting for the latest payload…' : !isReady(discovery) ? 'No fields available.' : searching ? 'No fields match your search.' : discovery.fields.length ? 'All fields are mapped. Turn on Show mapped fields to reuse them.' : 'No fields found in this payload.'}</li>}
       </ul>
@@ -186,9 +195,9 @@ export function DiscoveredFields({ rows, discoveries, payloads, onAdd, onMatch, 
   }
   return <><Modal title="Match fields" onClose={close} className="discovery-modal" initialFocus="h2">
     <div className="discovery-body" inert={confirmClose}>
-      <div className={`discovery-guide ${current.source ? 'has-source' : ''}`} id="field-match-guide">
-        <div><strong>{editingId ? `Editing match ${prepared.findIndex(pair => pair.id === editingId) + 1}` : current.source ? 'Choose its target field on the right' : 'Choose a source field on the left'}</strong>{current.source ? <code title={current.source}>{current.source}</code> : <span>Then choose its target. Your pair will appear in the list below.</span>}{editingId && <span>Select replacement fields, then save your changes.</span>}</div>
-        {editingId ? <><button className="button primary" disabled={!canSaveEdit} onClick={() => addPair(current)}>Save changes</button><button className="button" onClick={clearSelection}>Cancel edit</button></> : current.source && <IconButton label="Cancel selection" onClick={clearSelection}><X /></IconButton>}
+      <div className={`discovery-guide ${current.source || current.constant ? 'has-source' : ''}`} id="field-match-guide">
+        <div><strong>{editingId ? `Editing match ${prepared.findIndex(pair => pair.id === editingId) + 1}` : current.source || current.constant ? 'Choose its target field on the right' : 'Choose a source field on the left'}</strong>{current.constant ? <span>Set a default value, then choose a target. The mapping will use the Constant rule.</span> : current.source ? <code title={current.source}>{current.source}</code> : <span>Then choose its target. For a fixed value, choose No source field.</span>}{editingId && <span>Select replacement fields, then save your changes.</span>}</div>
+        {editingId ? <><button className="button primary" disabled={!canSaveEdit} onClick={() => addPair(current)}>Save changes</button><button className="button" onClick={clearSelection}>Cancel edit</button></> : (current.source || current.constant) && <IconButton label="Cancel selection" onClick={clearSelection}><X /></IconButton>}
       </div>
       <div className="discovery-view-options"><label><input type="checkbox" checked={showMapped} onChange={event => setShowMapped(event.target.checked)} />Show mapped fields</label><button className="button small discovery-more-trigger" aria-expanded={moreOpen} aria-controls="field-match-more" onClick={() => setMoreOpen(value => !value)}><MoreHorizontal />More actions</button></div>
       {moreOpen && <section className="discovery-other-actions" id="field-match-more" aria-label="Other field actions"><p>Add fields without a match. These rows go straight to the mapping table. Use the searches below to narrow the choices.</p><div>{sides.map(singleSideActions)}</div></section>}
@@ -198,7 +207,7 @@ export function DiscoveredFields({ rows, discoveries, payloads, onAdd, onMatch, 
         <div className="discovery-prepared-heading"><h3>Matches to add <span className="count-badge">{prepared.length}</span></h3><span>{prepared.length ? 'Review your matches, then add them together' : 'Your matches will appear here'}</span></div>
         <ol className="discovery-prepared-list">{prepared.map((pair, index) => <li key={pair.id} className={`${editingId === pair.id ? 'is-editing' : ''} ${!validPair(pair) || existingPairs.has(fieldMatchKey(pair, discoveries)) ? 'is-invalid' : ''}`}>
           <span className="discovery-pair-number">{index + 1}</span>
-          <div className="discovery-pair-paths"><code title={pair.source}>{pair.source}</code><ArrowRight aria-hidden="true" /><code title={pair.target}>{pair.target}</code>{(!validPair(pair) || existingPairs.has(fieldMatchKey(pair, discoveries))) && <span className="discovery-pair-issue">A field is unavailable or this match already exists. Edit or remove it.</span>}</div>
+          <div className="discovery-pair-paths"><code title={pair.constant ? `No source field · Constant: ${pair.defaultValue || '(empty)'}` : pair.source}>{pair.constant ? `Constant: ${pair.defaultValue || '(empty)'}` : pair.source}</code><ArrowRight aria-hidden="true" /><code title={pair.target}>{pair.target}</code>{(!validPair(pair) || existingPairs.has(fieldMatchKey(pair, discoveries))) && <span className="discovery-pair-issue">A field is unavailable or this match already exists. Edit or remove it.</span>}</div>
           <IconButton label={`Edit match ${index + 1}`} onClick={() => edit(pair)}><Pencil /></IconButton>
           <IconButton label={`Remove match ${index + 1}`} onClick={() => remove(pair.id)}><Trash2 /></IconButton>
         </li>)}</ol>

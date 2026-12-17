@@ -103,7 +103,7 @@ In Mapping:
 
 Excel import/export and analysis reports belong to Mapping. Ctrl / ⌘ + S exports the complete mapping workspace there; it downloads the active standalone document in Editor. Excel exports contain only the mapping workspace.
 
-**Editor** starts with blank documents; **Mapping** starts with anonymous sample payloads, mappings, and notes. The integration and system names start empty, with **Untitled integration**, **Source System**, and **Target System** as placeholders; enter your own names directly. Click **Sample data** to clear the example and start a blank workspace. New Workspace and Clear Workspace are also available in the workspace menu.
+**Editor** starts with blank documents; **Mapping** starts with anonymous sample payloads and notes, and an empty mapping table so you can start matching fields directly. The integration and system names start empty, with **Untitled integration**, **Source System**, and **Target System** as placeholders; enter your own names directly. Click **Sample data** to clear the example and start a blank workspace. New Workspace and Clear Workspace are also available in the workspace menu.
 
 **Save each mode separately.** The app keeps your work in memory only. Download each Editor document and export the Mapping workspace to Excel before you refresh or close the tab. Unsaved edits in either mode trigger the leave-page warning, including when you are viewing the other mode. Browser behavior can vary; make sure each download finishes and keep the files.
 
@@ -195,7 +195,9 @@ Open **Field Mapping → Fields** to match fields:
 3. Review the list. A pair's pencil button lets you choose replacement fields and **Save changes**; **Cancel edit** retains the original pair. The trash button removes a pair.
 4. Choose **Add N mappings** to add the list to the mapping table in its displayed order. Selecting fields and building the list do not change the table until this step.
 
-Each side has an independent search. Change your selected source before choosing a target, or use **Cancel selection** to start again. Target fields become selectable after choosing a source, so each pair is explicit.
+Each side has an independent search. Change your selected source before choosing a target, or use **Cancel selection** to start again. Target fields become selectable after choosing a source or **No source field**.
+
+If a target has no source counterpart, choose **No source field · Constant / default** at the top of the Source list. Enter its **Default value** (or leave it empty), then select the target. Review or edit this entry in **Matches to add** alongside regular matches. Adding it to the table creates a row with an empty Source Field, the **Constant** rule, and your exact default value. This also works when the source payload is empty or cannot be scanned. It does not add a field to either payload.
 
 Fields include a short example value. JSON examples retain the original token text, including large numbers, `-0`, empty strings, and escapes. XML/IDoc examples show element text or attribute content; mixed content is shown as a snippet. The eye button opens the full original field content in a read-only window. Arrays and repeated XML fields use the first occurrence and show how many occurrences were indexed.
 
@@ -281,6 +283,7 @@ All payload processing happens in your browser. MaptelaBridge does not send payl
 - The live site uses Cloudflare Web Analytics for visits, page views, countries, referral sources, and page performance. Payloads, mappings, integration details, and notes are not included in analytics.
 - No payload storage in `localStorage`, `sessionStorage`, or IndexedDB.
 - Only the last work mode (`editor` or `mapping`) is stored in `localStorage`; documents, mappings, notes, and integration details stay in memory.
+- Completing a page refresh discards your in-memory work; the app does not restore it for the next person using that browser. Files you downloaded and text you copied to the system clipboard are separate and are not cleared by refreshing the app.
 - No remote JSON schema requests or external entity loading.
 - SQL is text only and is never executed.
 

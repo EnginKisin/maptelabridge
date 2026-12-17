@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
-import { blankWorkspace, newMapping, reviewStatuses, sampleWorkspace } from '../../models/workspace'
+import { blankWorkspace, newMapping, reviewStatuses } from '../../models/workspace'
+import { mappedWorkspace } from '../../../tests/fixtures/workspace'
 import type { Workspace } from '../../models/workspace'
 import { exportWorkbook, importWorkbook } from './workbook'
 import { excelFilename } from './filename'
@@ -19,7 +20,7 @@ async function modify(workspace: Workspace, mutate: (book: ExcelJS.Workbook) => 
 }
 describe('Excel round trip', () => {
   it('exports exactly four readable sheets and restores every workspace field', async () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     original.mappings.forEach((row, index) => { row.reviewStatus = reviewStatuses[index] })
     const buffer = await exportWorkbook(original)
     const book = new ExcelJS.Workbook()
@@ -44,7 +45,7 @@ describe('Excel round trip', () => {
     expect(comparable(await importWorkbook(buffer))).toEqual(comparable(original))
   })
   it('preserves mixed CRLF/LF/CR, empty lines, tabs, trailing whitespace, Unicode and final newline', async () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     original.integrationName = 'İstanbul — sipariş, şğüöç 😃'
     original.source.system = 'Kaynak Türkçe'
     original.source.content = '  ilk\t satır  \r\n\n\rÜrün & <ürün> \' " 😃\r\n\rson\n'
@@ -61,7 +62,7 @@ describe('Excel round trip', () => {
     expect(comparable(await importWorkbook(await exportWorkbook(original)))).toEqual(comparable(original))
   })
   it('splits long single lines, long notes, metadata and mapping fields without loss', async () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     const long = 'İğ😀\t <&>~\r'.repeat(9000)
     original.integrationName = 'x'.repeat(40_000)
     original.source.system = 'S'.repeat(40_000)
@@ -97,7 +98,7 @@ describe('Excel round trip', () => {
     }
   })
   it('preserves a large multiline payload and mapping order', async () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     original.source.content = Array.from({ length: 10_000 }, (_, i) => `  "ürün${i}": ${i},`).join('\r\n')
     original.mappings = Array.from({ length: 100 }, (_, i) => ({ ...newMapping(), source: `items[${i}].id`, target: `E1EDP01[${i}].MATNR`, description: `Öğe ${i}` }))
     expect(comparable(await importWorkbook(await exportWorkbook(original)))).toEqual(comparable(original))
@@ -126,48 +127,48 @@ describe('Excel round trip', () => {
 })
 describe('Workbook validation', () => {
   it('restores workbooks without a review column with Draft states', async () => {
-    const original = sampleWorkspace()
+    const original = mappedWorkspace()
     original.mappings[0].description = 'Long description '.repeat(5000)
     const buffer = await modify(original, book => { book.getWorksheet('Field Mapping')!.spliceColumns(8, 1) })
     expect(comparable(await importWorkbook(buffer))).toEqual(comparable(original))
   })
   it('defaults empty review cells to Draft and rejects unknown states or broken mapping parts', async () => {
-    const buffer = await modify(sampleWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('H3').value = '' })
+    const buffer = await modify(mappedWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('H3').value = '' })
     expect((await importWorkbook(buffer)).mappings[0].reviewStatus).toBe('Draft')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('H3').value = 'Approved automatically' }))).rejects.toThrow('review status')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('I3').value = 2 }))).rejects.toThrow('out of order')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('H3').value = 'Approved automatically' }))).rejects.toThrow('review status')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('I3').value = 2 }))).rejects.toThrow('out of order')
   })
   it('rejects non-XLSX and corrupt files', async () => {
     await expect(importWorkbook(new TextEncoder().encode('not excel').buffer)).rejects.toThrow('archive')
     await expect(importWorkbook(new ArrayBuffer(0))).rejects.toThrow('archive')
   })
   it('rejects missing sheets and unexpected schemas', async () => {
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.removeWorksheet('Analysis Notes') }))).rejects.toThrow('four original')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('B1').value = '1' }))).rejects.toThrow('headers')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.removeWorksheet('Analysis Notes') }))).rejects.toThrow('four original')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('B1').value = '1' }))).rejects.toThrow('headers')
   })
   it('rejects unrelated or inconsistent workbook identities', async () => {
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => {
       book.eachSheet(sheet => { sheet.getCell('A1').value = 'Unrelated workbook' })
     }))).rejects.toThrow('headers')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => {
       book.getWorksheet('Target Request')!.getCell('A1').value = 'Different workbook'
     }))).rejects.toThrow('headers')
   })
   it('rejects formulas even if a cached result is provided', async () => {
-    const buffer = await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('C6').value = { formula: '1+1', result: 2 } })
+    const buffer = await modify(mappedWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('C6').value = { formula: '1+1', result: 2 } })
     await expect(importWorkbook(buffer)).rejects.toThrow('formulas')
   })
   it('rejects missing/reordered payload chunks and invalid line endings', async () => {
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('B6').value = 2 }))).rejects.toThrow('out of order')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('D6').value = '__proto__' }))).rejects.toThrow('line ending')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('B6').value = 2 }))).rejects.toThrow('out of order')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('D6').value = '__proto__' }))).rejects.toThrow('line ending')
   })
   it('rejects mismatched names, invalid formats and invalid mapping rules', async () => {
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Target Request')!.getCell('C2').value = 'different' }))).rejects.toThrow('names')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('C4').value = 'YAML' }))).rejects.toThrow('format')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('D3').value = 'Execute' }))).rejects.toThrow('rule')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Target Request')!.getCell('C2').value = 'different' }))).rejects.toThrow('names')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Source Request')!.getCell('C4').value = 'YAML' }))).rejects.toThrow('format')
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => { book.getWorksheet('Field Mapping')!.getCell('D3').value = 'Execute' }))).rejects.toThrow('rule')
   })
   it('imports edited text cells with hidden technical columns', async () => {
-    const buffer = await modify(sampleWorkspace(), book => {
+    const buffer = await modify(mappedWorkspace(), book => {
       book.getWorksheet('Source Request')!.getCell('C3').value = 'Edited source system'
       book.getWorksheet('Source Request')!.getCell('C6').value = 'Edited payload line'
       book.getWorksheet('Field Mapping')!.getCell('G3').value = 'Edited description'
@@ -180,13 +181,13 @@ describe('Workbook validation', () => {
     expect(restored.notes.startsWith('Edited notes line')).toBe(true)
   })
   it('rejects inserted, appended or renamed columns', async () => {
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => {
       book.getWorksheet('Field Mapping')!.spliceColumns(3, 0, ['Extra column'])
     }))).rejects.toThrow('unexpected columns')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => {
       book.getWorksheet('Source Request')!.getCell('E5').value = 'Extra column'
     }))).rejects.toThrow('unexpected columns')
-    await expect(importWorkbook(await modify(sampleWorkspace(), book => {
+    await expect(importWorkbook(await modify(mappedWorkspace(), book => {
       book.getWorksheet('Field Mapping')!.getCell('B2').value = 'Renamed column'
     }))).rejects.toThrow('headers')
   })

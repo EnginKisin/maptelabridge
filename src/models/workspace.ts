@@ -34,11 +34,7 @@ export function sampleWorkspace(): Workspace {
     integrationName: '',
     source: { system: '', format: 'JSON', content: '{\n  "orderId": "12345",\n  "customerId": "C100",\n  "amount": 750\n}' },
     target: { system: '', format: 'XML', content: '<Order>\n  <OrderNumber>12345</OrderNumber>\n  <CustomerCode>C100</CustomerCode>\n  <Amount>750</Amount>\n</Order>' },
-    mappings: [
-      { ...newMapping(), source: 'orderId', target: 'Order.OrderNumber', rule: 'Rename', required: true, description: 'Unique order reference from the source system.' },
-      { ...newMapping(), source: 'customerId', target: 'Order.CustomerCode', rule: 'Rename', required: true, description: 'CustomerCode is required in the target system.' },
-      { ...newMapping(), source: 'amount', target: 'Order.Amount', rule: 'Transform', required: true, defaultValue: '0.00', description: 'Send the amount with two decimal places.' },
-    ],
+    mappings: [],
     notes: 'Order synchronization — analysis notes\n\n• CustomerCode is mandatory.\n• Send Amount with two decimal places.\n• Do not send null fields to the target.\n• Confirm the warehouse mapping with the integration team.',
   }
 }

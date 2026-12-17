@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { importWorkbook } from '../../src/services/excel/workbook'
+import { exportWorkbook, importWorkbook } from '../../src/services/excel/workbook'
+import { mappedWorkspace } from '../fixtures/workspace'
 
 const browserErrors = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page }) => {
@@ -26,6 +27,13 @@ async function ready(page: Page) {
   await expect(page.getByLabel('source system name', { exact: true })).toHaveAttribute('placeholder', 'Source System')
   await expect(page.getByLabel('target system name', { exact: true })).toHaveValue('')
   await expect(page.getByLabel('target system name', { exact: true })).toHaveAttribute('placeholder', 'Target System')
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
+}
+async function readyWithMappings(page: Page) {
+  await ready(page)
+  await page.getByTestId('excel-file').setInputFiles({ name: 'analysis.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(await exportWorkbook(mappedWorkspace())) })
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(3)
 }
 async function replacePayload(page: Page, side: 'source' | 'target' | 'standalone' | 'standalone-secondary', content: string) {
   const editor = page.locator(`.${side} .monaco-editor`)
@@ -88,6 +96,7 @@ test('Editor supports a single independent document with its own download, undo 
   await expect(page.locator('.workspace-state')).toHaveText('Sample workspace')
   const mappingSource = '{"mappingOnly":true}'
   await replacePayload(page, 'source', mappingSource)
+  await page.getByRole('button', { name: 'Add mapping', exact: true }).first().click()
   await page.getByLabel('Description 1', { exact: true }).fill('Keep this mapping decision')
   await page.getByRole('tab', { name: 'Analysis Notes', exact: true }).click()
   await page.getByLabel('Analysis notes', { exact: true }).fill('Keep these notes')
@@ -225,6 +234,37 @@ test('only the work mode is remembered and both layouts fit a compact window', a
   }
 })
 
+test('refresh discards workspace data and Editor documents while keeping only the work mode', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept())
+  await ready(page)
+  await expect(page.getByRole('button', { name: 'Review payload fields', exact: true })).toContainText('6 new')
+  const modes = page.getByRole('navigation', { name: 'Work mode' })
+  await modes.getByRole('button', { name: 'Editor', exact: true }).click()
+  await replacePayload(page, 'standalone', '{"privateEditor":"secret"}')
+  await replacePayload(page, 'standalone-secondary', '{"privateSecond":"secret"}')
+  await modes.getByRole('button', { name: 'Mapping', exact: true }).click()
+  await page.getByLabel('INTEGRATION WORKSPACE').fill('Private integration')
+  await page.getByLabel('source system name', { exact: true }).fill('Private source')
+  await replacePayload(page, 'source', '{"privateSource":"secret"}')
+  await replacePayload(page, 'target', '<PrivateTarget>secret</PrivateTarget>')
+  await page.getByRole('button', { name: 'Add mapping', exact: true }).first().click()
+  await page.getByLabel('source field 1', { exact: true }).fill('privateSource')
+  await page.getByRole('tab', { name: 'Analysis Notes', exact: true }).click()
+  await page.getByLabel('Analysis notes', { exact: true }).fill('Private analysis')
+  await page.reload()
+  await expect(modes.getByRole('button', { name: 'Mapping', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('INTEGRATION WORKSPACE')).toHaveValue('')
+  await expect(page.getByLabel('source system name', { exact: true })).toHaveValue('')
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Review payload fields', exact: true })).toContainText('6 new')
+  await page.getByRole('tab', { name: 'Analysis Notes', exact: true }).click()
+  await expect(page.getByLabel('Analysis notes', { exact: true })).not.toHaveValue('Private analysis')
+  expect(await page.evaluate(() => ({ local: { ...localStorage }, session: sessionStorage.length }))).toEqual({ local: { 'maptelabridge.workMode': 'mapping' }, session: 0 })
+  await modes.getByRole('button', { name: 'Editor', exact: true }).click()
+  await expect(page.locator('.standalone .validation')).toContainText('Empty payload')
+  await expect(page.locator('.standalone-secondary .validation')).toContainText('Empty payload')
+})
+
 test('modes work when browser preference storage is blocked', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new DOMException('Storage blocked', 'SecurityError') }
@@ -253,7 +293,7 @@ test('file loading, new documents, workspace clearing and Excel import stay inde
   await modes.getByRole('button', { name: 'Mapping', exact: true }).click()
   await page.getByRole('button', { name: 'Sample data', exact: true }).click()
   await page.getByTestId('excel-file').setInputFiles({ name: 'mapping.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: workbook })
-  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
   await modes.getByRole('button', { name: 'Editor', exact: true }).click()
   const saved = page.waitForEvent('download')
   await page.keyboard.press('ControlOrMeta+s')
@@ -270,7 +310,7 @@ test('file loading, new documents, workspace clearing and Excel import stay inde
   await expect(page.locator('.standalone .validation')).toContainText('Empty payload')
   await expect(page.getByLabel('Payload format', { exact: true })).toHaveValue('JSON')
   await modes.getByRole('button', { name: 'Mapping', exact: true }).click()
-  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
   await expect(page.locator('.source .validation')).toContainText('Valid JSON')
 })
 
@@ -325,7 +365,7 @@ test('compact workbench, splitters, expansion and both themes', async ({ page },
   expect(await page.evaluate(() => ({ local: { ...localStorage }, session: sessionStorage.length }))).toEqual({ local: { 'maptelabridge.workMode': 'mapping' }, session: 0 })
 })
 test('mapping CRUD, order, expanded descriptions, notes and Excel worker round-trip', async ({ page }) => {
-  await ready(page)
+  await readyWithMappings(page)
   await page.getByLabel('INTEGRATION WORKSPACE').fill('İstanbul / Order test')
   await page.getByRole('button', { name: 'Add mapping', exact: true }).first().click()
   await page.getByLabel('source field 4', { exact: true }).fill('order.items[0].materialCode')
@@ -375,7 +415,7 @@ test('mapping CRUD, order, expanded descriptions, notes and Excel worker round-t
 })
 
 test('review states filter with search and new mappings remain visible', async ({ page }) => {
-  await ready(page)
+  await readyWithMappings(page)
   await expect(page.getByLabel('Review status 1', { exact: true })).toHaveValue('Draft')
   await page.getByLabel('Review status 1', { exact: true }).selectOption('Completed')
   await page.getByLabel('Review status 2', { exact: true }).selectOption('Needs clarification')
@@ -396,7 +436,7 @@ test('review states filter with search and new mappings remain visible', async (
 })
 
 test('analysis report includes filtered-out mappings and complete printable payloads', async ({ page }, testInfo) => {
-  await ready(page)
+  await readyWithMappings(page)
   await page.getByLabel('INTEGRATION WORKSPACE').fill('İstanbul & Order analysis')
   await page.getByLabel('source system name', { exact: true }).fill('ERP')
   await page.getByLabel('target system name', { exact: true }).fill('OMS')
@@ -447,7 +487,7 @@ test('analysis report includes filtered-out mappings and complete printable payl
 })
 test('field paths and mapping navigation handle arrays, folded JSON, and repeated XML attributes', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await ready(page)
+  await readyWithMappings(page)
   await replacePayload(page, 'source', JSON.stringify({ items: [{ id: 'FIRST' }, { id: 'SECOND' }] }, null, 2))
   await page.getByLabel('source field 1', { exact: true }).fill('items[1].id')
   await expect(page.locator('.source .codicon-folding-expanded').first()).toBeAttached()
@@ -574,11 +614,13 @@ test('tree view toggles inside each editor independently and Download stays visi
   await expect(sourceTree).toHaveCount(0)
   await expect(page.locator('.source .monaco-editor')).toBeVisible()
   await expect(targetTree).toBeVisible()
+  await page.getByRole('button', { name: 'Add mapping', exact: true }).first().click()
+  await page.getByLabel('target field 1', { exact: true }).fill('Order.OrderNumber')
   await page.getByRole('button', { name: 'Locate target field 1', exact: true }).click()
   await expect(targetTree).toHaveCount(0)
   await expect(page.getByTestId('target-field-path')).toHaveText('Order.OrderNumber')
   await expect(page.getByRole('textbox', { name: 'target payload', exact: true })).toBeFocused()
-  await expect(page.locator('.workspace-state')).toHaveText('Sample workspace')
+  await expect(page.locator('.workspace-state')).toHaveText('Unsaved changes')
   await sourceToggle.click()
   await page.getByLabel('source payload format', { exact: true }).selectOption('SQL')
   await expect(sourceTree).toHaveCount(0)
@@ -587,7 +629,7 @@ test('tree view toggles inside each editor independently and Download stays visi
 })
 
 test('JSON tree keeps duplicate keys and large numbers and opens an exact array field', async ({ page }) => {
-  await ready(page)
+  await readyWithMappings(page)
   const content = '{"a.b":[{"id":9007199254740993},{"id":-0}],"id":1,"id":2,"empty":{},"text":"<script>plain text</script>"}'
   await replacePayload(page, 'source', content)
   await page.getByRole('button', { name: 'Toggle source bookmark', exact: true }).click()
@@ -725,7 +767,7 @@ test('clipboard copy and one-click sample cleanup', async ({ page, context }) =>
 })
 
 test('live JSON discovery adds requested fields, retains missing mappings and survives Excel import', async ({ page }) => {
-  await ready(page)
+  await readyWithMappings(page)
   await page.getByLabel('Description 2', { exact: true }).fill('Keep this decision — müşteri zorunlu.')
   await page.getByLabel('Transformation rule 2', { exact: true }).selectOption('Lookup')
   const content = '{"orderId":"12345","amount":750,"warehouseCode":"WH1","items":[{"materialCode":"A"},{"quantity":2}]}'
@@ -782,7 +824,7 @@ test('live JSON discovery adds requested fields, retains missing mappings and su
 })
 
 test('selected source and target fields create one mapping and round trip through Excel', async ({ page }, testInfo) => {
-  await ready(page)
+  await readyWithMappings(page)
   const source = '{"orderId":"12345","customerId":"C100","amount":750,"warehouseCode":"W1","region":"TR"}'
   const target = '<Order><OrderNumber>12345</OrderNumber><CustomerCode>C100</CustomerCode><Amount>750</Amount><WarehouseCode>W1</WarehouseCode><Region>TR</Region></Order>'
   await replacePayload(page, 'source', source)
@@ -829,7 +871,7 @@ test('selected source and target fields create one mapping and round trip throug
 })
 
 test('prepared matches can be edited, removed, checked for duplicates and saved together to Excel', async ({ page }, testInfo) => {
-  await ready(page)
+  await readyWithMappings(page)
   await page.getByLabel('Description 1', { exact: true }).fill('Keep the existing analysis')
   await replacePayload(page, 'source', '{"orderId":"1","customerId":"C1","amount":1,"warehouseCode":"W1","region":"TR"}')
   await replacePayload(page, 'target', '<Order><OrderNumber>1</OrderNumber><CustomerCode>C1</CustomerCode><Amount>1</Amount><WarehouseCode>W1</WarehouseCode><Region>TR</Region></Order>')
@@ -896,6 +938,93 @@ test('prepared matches can be edited, removed, checked for duplicates and saved 
   expect(exported.mappings.slice(3)).toMatchObject([{ source: 'warehouseCode', target: 'Order.WarehouseCode' }, { source: 'region', target: 'Order.Region' }])
 })
 
+test('Fields prepares, edits and exports constant mappings without a source counterpart', async ({ page }, testInfo) => {
+  await ready(page)
+  const source = '{"orderId":"1","customerId":"C1","amount":1,"region":"TR"}'
+  const target = '<Order><OrderNumber>1</OrderNumber><CustomerCode>C1</CustomerCode><Amount>1</Amount><Region>TR</Region><Enabled>false</Enabled></Order>'
+  await replacePayload(page, 'source', source)
+  await replacePayload(page, 'target', target)
+  const trigger = page.getByRole('button', { name: 'Review payload fields', exact: true })
+  await expect(trigger).toContainText('9 new')
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Match fields' })
+  const prepared = dialog.getByRole('region', { name: 'Matches to add', exact: true })
+  const noSource = dialog.getByRole('button', { name: 'No source field (constant/default)', exact: true })
+  const region = dialog.getByRole('button', { name: 'Select target field Order.Region', exact: true })
+  await expect(region).toBeDisabled()
+  await dialog.getByLabel('Filter source fields').fill('not-in-payload')
+  await noSource.click()
+  await dialog.getByLabel('Constant default value', { exact: true }).fill('  İstanbul 😃  ')
+  await region.click()
+  await expect(prepared.locator('li')).toHaveCount(1)
+  await expect(prepared.locator('li').first()).toContainText('Constant:   İstanbul 😃')
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
+  await noSource.click()
+  await region.click()
+  await expect(dialog.getByText('This match is already in your list.', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel selection', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Edit match 1', exact: true }).click()
+  await expect(dialog.getByLabel('Constant default value', { exact: true })).toHaveValue('  İstanbul 😃  ')
+  await dialog.getByLabel('Constant default value', { exact: true }).fill('0')
+  await dialog.getByRole('button', { name: 'Cancel edit', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Edit match 1', exact: true }).click()
+  await expect(dialog.getByLabel('Constant default value', { exact: true })).toHaveValue('  İstanbul 😃  ')
+  await dialog.getByRole('button', { name: 'Select source field region', exact: true }).click()
+  await expect(dialog.getByLabel('Constant default value', { exact: true })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await expect(prepared.locator('li').first()).not.toContainText('Constant:')
+  await dialog.getByRole('button', { name: 'Edit match 1', exact: true }).click()
+  await noSource.click()
+  await dialog.getByLabel('Constant default value', { exact: true }).fill('  İstanbul 😃  ')
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await noSource.click()
+  await dialog.getByLabel('Constant default value', { exact: true }).fill('false')
+  await dialog.getByRole('button', { name: 'Select target field Order.Enabled', exact: true }).click()
+  await expect(prepared.locator('li')).toHaveCount(2)
+  await noSource.click()
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('constant-field-mappings.png') })
+  await dialog.getByRole('button', { name: 'Add 2 mappings', exact: true }).click()
+  await dialog.getByLabel('Show mapped fields').check()
+  await noSource.click()
+  await region.click()
+  await expect(dialog.getByText('This match already exists in the mapping table.', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByLabel('source field 1', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('target field 1', { exact: true })).toHaveValue('Order.Region')
+  await expect(page.getByLabel('Transformation rule 1', { exact: true })).toHaveValue('Constant')
+  await expect(page.getByLabel('Default value 1', { exact: true })).toHaveValue('  İstanbul 😃  ')
+  await expect(page.getByLabel('Default value 2', { exact: true })).toHaveValue('false')
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export Excel', exact: true }).click()
+  const file = await readFile((await (await downloading).path())!)
+  const exported = await importWorkbook(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer)
+  expect(exported.mappings).toMatchObject([
+    { source: '', target: 'Order.Region', rule: 'Constant', defaultValue: '  İstanbul 😃  ' },
+    { source: '', target: 'Order.Enabled', rule: 'Constant', defaultValue: 'false' },
+  ])
+  expect(exported.source.content).toBe(source)
+  expect(exported.target.content).toBe(target)
+})
+
+test('Fields allows an empty constant default when the source payload is empty', async ({ page }) => {
+  await ready(page)
+  await page.getByRole('button', { name: 'Clear source', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await replacePayload(page, 'target', '<Order><Region/></Order>')
+  await page.getByRole('button', { name: 'Review payload fields', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Match fields' })
+  await dialog.getByRole('button', { name: 'No source field (constant/default)', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Select target field Order.Region', exact: true }).click()
+  await expect(dialog.getByRole('region', { name: 'Matches to add' })).toContainText('Constant: (empty)')
+  await dialog.getByRole('button', { name: 'Add 1 mapping', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByLabel('source field 1', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('target field 1', { exact: true })).toHaveValue('Order.Region')
+  await expect(page.getByLabel('Transformation rule 1', { exact: true })).toHaveValue('Constant')
+  await expect(page.getByLabel('Default value 1', { exact: true })).toHaveValue('')
+})
+
 test('closing field review asks before discarding prepared matches', async ({ page }) => {
   await ready(page)
   await replacePayload(page, 'source', '{"newId":1}')
@@ -911,7 +1040,7 @@ test('closing field review asks before discarding prepared matches', async ({ pa
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await dialog.getByRole('button', { name: 'Discard and close', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
   await page.getByRole('button', { name: 'Review payload fields', exact: true }).click()
   await expect(dialog.getByRole('region', { name: 'Matches to add' }).locator('li')).toHaveCount(0)
   await expect(dialog.getByRole('button', { name: 'Select source field newId', exact: true })).toBeVisible()
@@ -987,8 +1116,8 @@ test('field groups collapse independently, expand for search and reveal a match 
   await page.screenshot({ path: testInfo.outputPath('grouped-fields.png') })
   await dialog.getByRole('button', { name: 'Add 1 mapping', exact: true }).click()
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(page.getByLabel('source field 4', { exact: true })).toHaveValue('customer.address.city')
-  await expect(page.getByLabel('target field 4', { exact: true })).toHaveValue('Order.City')
+  await expect(page.getByLabel('source field 1', { exact: true })).toHaveValue('customer.address.city')
+  await expect(page.getByLabel('target field 1', { exact: true })).toHaveValue('Order.City')
 })
 
 test('field samples retain exact values and expose long JSON and XML content without creating matches', async ({ page }) => {
@@ -1019,11 +1148,11 @@ test('field samples retain exact values and expose long JSON and XML content wit
   await expect(sample.getByLabel('Full field sample')).toHaveValue('<Text><![CDATA[<tag/>]]></Text>')
   await sample.getByRole('button', { name: 'Close sample', exact: true }).click()
   await expect(dialog.getByRole('region', { name: 'Matches to add' }).locator('li')).toHaveCount(0)
-  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.mapping-table tbody tr')).toHaveCount(0)
 })
 
 test('XML/IDoc discovery handles attributes, repeated elements, filtered bulk adds and invalid payloads', async ({ page }, testInfo) => {
-  await ready(page)
+  await readyWithMappings(page)
   await page.getByLabel('target payload format').selectOption('IDoc XML')
   await replacePayload(page, 'target', '<Order xmlns:x="urn:batch" x:batch="1"><OrderNumber>12345</OrderNumber><CustomerCode>C100</CustomerCode><Amount>750</Amount><Warehouse code="W1"/><Item><Sku>A</Sku></Item><Item><Qty>2</Qty></Item></Order>')
   await expect(page.getByRole('button', { name: 'Review payload fields', exact: true })).toContainText('5 new')

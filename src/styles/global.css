@@ -333,6 +333,12 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
 .discovery-field-heading > svg { width: 14px; height: 14px; color: var(--source); }
 .discovery-field code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 10px; }
 .discovery-field-row.is-selected { background: color-mix(in srgb, var(--source) 12%, var(--editor)); box-shadow: inset 3px 0 var(--source); }
+.discovery-constant { border-bottom: 1px solid var(--border); background: var(--raised); }
+.discovery-constant.is-selected { background: color-mix(in srgb, var(--source) 12%, var(--editor)); box-shadow: inset 3px 0 var(--source); }
+.discovery-constant > .discovery-field { width: 100%; }
+.discovery-constant-hint { color: var(--muted); font-size: 11px; }
+.discovery-default { display: flex; flex-direction: column; gap: 5px; padding: 0 10px 10px; color: var(--text); font-size: 11px; }
+.discovery-default input { width: 100%; min-width: 0; font-size: 12px; }
 .discovery-field-badges { display: flex; gap: 6px; font-size: 9px; color: var(--muted); }
 .discovery-field-badges > span { display: inline-flex; align-items: center; gap: 3px; }
 .discovery-field-badges svg { width: 11px; height: 11px; }

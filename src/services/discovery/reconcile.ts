@@ -27,21 +27,23 @@ export function matchDiscoveredFields(rows: MappingRow[], discoveries: Record<Si
   return matchDiscoveredFieldPairs(rows, discoveries, [{ source, target }])
 }
 
-export interface FieldMatch { source: string; target: string }
+export interface FieldMatch { source: string; target: string; constant?: boolean; defaultValue?: string }
 
 export function fieldMatchKey(pair: FieldMatch, discoveries: Record<Side, FieldDiscovery>): string {
   return JSON.stringify([canonicalPath(pair.source, discoveries.source.format), canonicalPath(pair.target, discoveries.target.format)])
 }
 
 export function matchDiscoveredFieldPairs(rows: MappingRow[], discoveries: Record<Side, FieldDiscovery>, pairs: FieldMatch[]): MappingRow[] {
-  if (!pairs.length || Object.values(discoveries).some(discovery => discovery.state !== 'ready' && discovery.state !== 'limited')) return rows
+  if (!pairs.length) return rows
   const paths = { source: new Set(discoveries.source.fields.map(field => field.path)), target: new Set(discoveries.target.fields.map(field => field.path)) }
   const existing = new Set(rows.map(row => fieldMatchKey(row, discoveries)))
   for (const pair of pairs) {
     const key = fieldMatchKey(pair, discoveries)
-    if (!paths.source.has(pair.source) || !paths.target.has(pair.target) || existing.has(key)) return rows
+    const ready = (side: Side) => discoveries[side].state === 'ready' || discoveries[side].state === 'limited'
+    const validSource = pair.constant ? pair.source === '' : ready('source') && paths.source.has(pair.source)
+    if (!validSource || !ready('target') || !paths.target.has(pair.target) || existing.has(key)) return rows
     existing.add(key)
   }
   if (rows.length + pairs.length > 10_000) throw new Error('A workspace can contain at most 10,000 mapping rows.')
-  return [...rows, ...pairs.map(pair => ({ ...newMapping(), source: pair.source, target: pair.target }))]
+  return [...rows, ...pairs.map(pair => ({ ...newMapping(), source: pair.source, target: pair.target, rule: pair.constant ? 'Constant' as const : 'Direct' as const, defaultValue: pair.constant ? pair.defaultValue ?? '' : '' }))]
 }
