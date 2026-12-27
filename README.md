@@ -365,7 +365,7 @@ tests/e2e/           Browser tests
 
 ## Tool guides and search visibility
 
-The app remains the home page. **Guides** in the app footer and the links in **Shortcuts & help** open a separate tab, keeping the current in-memory workspace open. The public guides have English and Turkish versions:
+The app remains the home page. **Guides** and **Türkçe rehberler** in the bottom bar of both Editor and Mapping, along with the links in **Shortcuts & help**, open a separate tab, keeping the current in-memory workspace open. The public guides have English and Turkish versions:
 
 | Topic | English | Turkish |
 | --- | --- | --- |
