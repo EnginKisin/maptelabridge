@@ -34,7 +34,8 @@ export function PayloadLogs({ content, label, theme, wrap, onClose, onNotify }: 
     catch { onNotify('Clipboard is unavailable. Select and copy text in Log view.', true) }
   }
   return <section className="payload-logs" aria-label={`${label} log view`} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() } }}>
-    <div className="log-toolbar"><ScrollText /><strong>Log view</strong><span>Read only</span><div><button className="button small" disabled={!ready || !text} onClick={() => void copy()}><Copy />Copy view</button><button className="button small" aria-label={`Show ${label.toLowerCase()} code view`} onClick={onClose}><Code2 />Code</button></div></div>
+    <div className="log-toolbar"><ScrollText /><strong>Log view</strong><span className="log-read-only">Read only</span><div><button className="button small" disabled={!ready || !text} onClick={() => void copy()}><Copy />Copy view</button><button className="button small primary" aria-label={`Edit in Code (${label.toLowerCase()})`} onClick={onClose}><Code2 />Edit in Code</button></div></div>
+    <p className="log-edit-hint">This view is read-only. Switch to Code to edit.</p>
     {view?.state === 'partial' && <p className="log-notice" role="status">Incomplete content is formatted as provided. Missing data has not been filled in.</p>}
     {(oversized || view?.state === 'limited' || unavailable) && <p className="log-notice" role="status">{oversized ? 'Log view shows the first 2 million characters. Code and Download keep the full original.' : 'Some content could not be formatted. Code and Download keep the full original.'}</p>}
     <div className="log-code">

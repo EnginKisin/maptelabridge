@@ -27,7 +27,7 @@ MaptelaBridge is an analysis and documentation tool. It does not call integratio
 - **Payload tree:** Inspect JSON, XML, and IDoc XML fields, types, and value previews in a searchable tree. Open the selected node in the existing editor.
 - **Compact layout:** Resize side-by-side editors. In Mapping, also resize or hide the analysis panel, or expand one payload editor.
 - **Field Mapping:** Add, edit, delete, filter, and reorder rows. Set transformation rules, required fields, default values, and descriptions.
-- **Field discovery and matching:** Browse grouped JSON/XML/IDoc fields with example values, select source–target pairs, review them, and add multiple mappings together. Inspect full field samples, reuse existing fields, or add one-sided mappings through More actions.
+- **Direct field matching:** Select a source field in the payload with **1. Select source**, then select its target with **2. Match target**. The mapping is added immediately. Use **No source field** for constant/default mappings, **Cancel match** to clear a selection, and **Undo match** to remove the last direct addition.
 - **Missing-field warnings:** See which mapping paths are no longer in the payload. Your mapping rows and notes are kept.
 - **Analysis Notes:** Write decisions, requirements, and open questions in a simple text area.
 - **Excel import/export:** Save and restore the complete analysis with one `.xlsx` file containing four sheets.
@@ -93,7 +93,7 @@ In Mapping:
 
 1. Enter an integration name and the names of the Source and Target systems.
 2. Paste or load a payload into each editor. Choose the correct format for each side.
-3. Add mapping rows manually, or open **Fields**, choose a source field and its target, and add the matches together.
+3. Click a source payload field and **1. Select source**, then its target field and **2. Match target**. Use **No source field** for constants, or **Add mapping** for a manual row.
 4. Review Source Field and Target Field. Add the rule, review status, required flag, default value, and description.
 5. Write your decisions and open questions in **Analysis Notes**.
 6. Select **Export Excel** to download the full analysis.
@@ -137,7 +137,7 @@ Open **Shortcuts & help** from the workspace menu or the help icon to view the i
 
 On Mac, `⌘` means Command. Format, find, and replace apply to the focused payload editor, including either side of a comparison. In Editor, save downloads only the active document; in Mapping, it exports the entire mapping workspace. Temporary-bookmark shortcuts are available in regular editors, rather than the comparison panes.
 
-Save and format shortcuts are paused while a dialog is open. In **Fields**, use Tab / Shift + Tab to move between controls and Enter or Space to select a focused field or open/close a group. Selecting a target adds its pair to **Matches to add**; use **Add N mappings** to apply the list. Escape closes a field sample first, or asks before discarding unsaved matches when closing Fields.
+Save and format shortcuts are paused while a dialog is open. In Mapping, use Tab / Shift + Tab to reach **1. Select source**, **No source field**, **2. Match target**, **Cancel match**, and **Undo match**; Enter or Space activates the focused button. These controls operate on the field at the editor cursor. Normal text selection remains available for editing and copying.
 
 | Control | Action |
 | --- | --- |
@@ -184,36 +184,23 @@ The **Transformation Rule** column records how a source value should become a ta
 | **Transform** | Change the value's format or content | `"2026-11-22"` → `"22.11.2026"` |
 | **Custom** | Describe special or multi-step mapping logic | Combine first and last names, then remove extra spaces |
 
-## Field discovery
+## Direct field matching
 
-MaptelaBridge scans JSON, XML, and IDoc XML after you stop typing for about 500 ms. The scan runs in a background worker in your browser. A newer edit cancels the previous scan.
+Mapping scans JSON, XML, and IDoc XML in a local worker after you stop typing for about 500 ms. Field paths appear above each payload editor. Use the editor’s find command or searchable tree to locate a field; return to Code to match it.
 
-Open **Field Mapping → Fields** to match fields:
+1. Click a source field in its payload, then **1. Select source** beside the displayed path. The button changes to **Source selected** with a check mark, and the guide above the payloads shows the chosen source.
+2. Click the corresponding target field, then **2. Match target**. The mapping appears immediately in the table and is briefly highlighted. There is no separate field-selection window or list to apply.
+3. Edit the row’s rule, review status, required flag, default value, and description. **Export Excel** saves all rows currently in the table.
 
-1. Browse the grouped source fields on the left and choose one. It is highlighted, and the prompt shows its full path.
-2. Choose its target on the right. The pair appears immediately in **Matches to add**. Focus returns to the source search so you can select the next pair. No extra preparation button is needed.
-3. Review the list. A pair's pencil button lets you choose replacement fields and **Save changes**; **Cancel edit** retains the original pair. The trash button removes a pair.
-4. Choose **Add N mappings** to add the list to the mapping table in its displayed order. Selecting fields and building the list do not change the table until this step.
+**Cancel match** clears a pending selection. **Undo match** removes the most recent direct addition while its action is shown. Editing either payload, changing its format, replacing the workspace, or switching modes clears the pending selection. Moving the cursor or selecting text alone does not add mappings or change payload content.
 
-Each side has an independent search. Change your selected source before choosing a target, or use **Cancel selection** to start again. Target fields become selectable after choosing a source or **No source field**.
+For a target without a source counterpart, choose **No source field** beside the source selection button. Click the target field and **2. Match target**. This creates a row with an empty Source Field and the **Constant** rule. Enter its **Default value** in the table or leave it empty. This also works when the source payload is empty, invalid, or in an unsupported format, provided the target field can be discovered.
 
-If a target has no source counterpart, choose **No source field · Constant / default** at the top of the Source list. Enter its **Default value** (or leave it empty), then select the target. Review or edit this entry in **Matches to add** alongside regular matches. Adding it to the table creates a row with an empty Source Field, the **Constant** rule, and your exact default value. This also works when the source payload is empty or cannot be scanned. It does not add a field to either payload.
+A field may be reused with a different counterpart; the same source–target pair cannot be added twice. Array locations such as `items[0].id` are stored as `items[].id`, and duplicate checks recognize equivalent indexed paths. XML/IDoc repeated elements also share a structural mapping path. Discovery must finish before matching a field, and only discovered fields can be selected directly. Manual rows remain available for containers, unsupported formats, and one-sided documentation.
 
-Fields include a short example value. JSON examples retain the original token text, including large numbers, `-0`, empty strings, and escapes. XML/IDoc examples show element text or attribute content; mixed content is shown as a snippet. The eye button opens the full original field content in a read-only window. Arrays and repeated XML fields use the first occurrence and show how many occurrences were indexed.
+Use **Add mapping** to create a manual row, including rows with an empty source or target. Existing rows retain their analysis details when payloads change. The 10,000-row limit and missing-field checks apply to both manual and direct mappings. Mapping actions document the intended integration; they do not transform either payload.
 
-Nested paths form collapsible groups such as `customer`, `customer.address`, and `items[]`. Each side has its own **Expand all** and **Collapse all** controls. Searching opens the matching groups; clearing the search restores the normal collapsed state. Editing a match reveals its selected fields. The first 100 matching fields are grouped for display, and group counts describe those displayed fields; searches and bulk add still use all discovered fields.
-
-For example, choose `warehouseCode` and `Order.WarehouseCode`, then `region` and `Order.Region`. Review both pairs and choose **Add 2 mappings**. Each pair becomes a separate row with the usual rule, review status, required flag, default value, and description controls.
-
-![Grouped fields with example values and matches ready to add](docs/images/fields.png)
-
-The lists show unmapped fields by default. Fields in the current list carry an **In list** badge. **Show mapped fields** reveals fields already used in the mapping table with a **Mapped** badge. You can reuse a field with a different counterpart; the same source–target pair cannot be added twice. Duplicate checks recognize equivalent paths such as `items[0].id` and `items[].id`.
-
-Existing mapping rows retain their analysis details. A batch is checked before any rows are added; stale fields, duplicate pairs, or exceeding the 10,000-row limit cannot cause a partial save. Closing with matches in your list asks whether to keep editing or discard them, including when using Escape or the backdrop. Choosing only a source does not create a match. Matches in the list remain temporary and are not included in Excel until added to the table.
-
-For one-sided mappings, expand **More actions**. Choose a field in the **Source field only** or **Target field only** dropdown and use **Add field**, or choose **Add all** / **Add search results** for that side. These actions add rows to the table immediately, leaving the other side empty. The searches in the main lists also narrow these choices. The dropdown shows the first 100 matches; bulk add uses all search results. Already mapped or listed fields are excluded, and space reserved for the matching list is respected.
-
-Discovery does not guess source-to-target matches. Adding, deleting, or reordering mapping rows does not change either payload.
+![Direct payload field matching and the resulting mapping table](docs/images/workspace.png)
 
 ### Missing and renamed fields
 
@@ -258,7 +245,7 @@ The mapping sheet has clear headers, filters, and frozen headings. The technical
 - Export does not format or change your payload. You can also export invalid JSON or XML.
 - Text starting with `=`, `+`, `-`, or `@` is stored as text, not as an Excel formula.
 - Import rejects formula cells, including formulas with saved results.
-- Added mappings use the same workbook format. Field suggestions and warnings are calculated again after import.
+- Added mappings use the same workbook format. Field paths and missing-field warnings are calculated again after import.
 
 MaptelaBridge imports its own workbook format, not any Excel file. Text cells can be edited, but keep sheet names, schema headers, columns, part numbers, and row order unchanged. Adding columns or changing the structure can cause import to be rejected; a failed import leaves the open workspace unchanged. Theme, panel sizes, cursor position, filter text, and undo history are not saved in Excel.
 
@@ -318,9 +305,9 @@ You can also set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromi
 
 To check the guides against the development server as well as the production preview, run `E2E_SERVER_MODE=dev npm run test:e2e -- tests/e2e/seo.spec.ts`. The default browser-test server uses the production preview. The development check starts its own server instead of reusing a preview server.
 
-Tests cover JSON/XML formatting, invalid payloads, field discovery and path grouping, exact value previews, repeated-field examples, batch matching, duplicate prevention, mapping row limits, missing-field review, Unicode, long text, formula-like content, and Excel export/import round trips. A round trip means exporting a workspace and importing it again without losing its analysis data.
+Tests cover JSON/XML formatting, invalid payloads, field discovery, structural array paths, exact payload navigation, constant/default mappings, duplicate prevention, mapping row limits, missing-field review, Unicode, long text, formula-like content, and Excel export/import round trips. A round trip means exporting a workspace and importing it again without losing its analysis data.
 
-Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover edits, source-first pairing, batch edits/removal, duplicate checks, group expansion and search, exact/full field samples, confirmation before discarding unsaved matches, file loading, clipboard copy, and real Excel downloads and imports. Guide tests check unique titles and descriptions, canonical URLs, reciprocal language alternates, every sitemap page and its local links/assets, mobile reading with JavaScript disabled, and opening the correct tool without navigating away from an existing analysis. Tests also check for browser errors and unwanted external requests in the workspace test.
+Browser tests cover 1366×768 and 1920×1080 layouts, compact 820 px windows, light/dark themes, independent Editor/Mapping content and save behavior, split-view preservation, and panel sizing after comparison. Comparison checks cover all formats, live editing, undo/redo, synchronized scrolling, navigation, group/line counts, whitespace, and line endings. XML tests cover declaration-padding repair in both modes and undo. Mapping tests cover direct source/target selection, No source field and Constant defaults, cancellation, undo, duplicate prevention, missing-field warnings, field reuse, array paths, file loading, and Excel downloads and imports. Guide tests check metadata, reciprocal language alternates, sitemap pages and local links/assets, mobile reading without JavaScript, and opening the correct tool without navigating away from an existing analysis. Tests also check for browser errors and unwanted external requests.
 
 Log checks cover arbitrary field names, prefixed messages, nested JSON string layers, exact large numbers and duplicate keys, readable partial formatting of incomplete input, JSONL uploads, safe syntax highlighting, full Copy view output, independent panes, and preservation of source downloads, comparison, and editor undo history. The real payload examples used during development are not included in the repository.
 
@@ -338,10 +325,9 @@ Local browser checks have been run with Chromium. Firefox and Safari have not ye
 | Excel sheets | 200,000 physical rows per sheet, including split parts |
 | Excel processing | 120-second timeout |
 | Field discovery input | 20,971,520 UTF-16 units |
-| Field discovery scan | 200,000 visited nodes, 20,000 paths, and 10,000 suggested fields |
+| Field discovery scan | 200,000 visited nodes, 20,000 paths, and 10,000 matchable fields |
 | Field discovery depth/path | 128 levels and 2,048 characters per path |
 | Field discovery time | 15-second timeout |
-| Field review window | Up to 100 matching suggestions shown per side; independent searches and bulk add use the full discovered lists |
 
 When a limit is reached, the app shows a message. It does not silently shorten exported text. A partial discovery scan pauses missing-field warnings; manual mapping and Excel export are still available within their own limits. Encrypted workbooks, multipart ZIP, and ZIP64 are not supported.
 
@@ -356,7 +342,7 @@ src/
   components/
     editor/          Payload editors, log reading, tree view, and editable text comparison
     layout/          Dialogs and shared buttons
-    mapping/         Mapping table and field review
+    mapping/         Mapping table and manual row editing
     notes/           Analysis notes editor
     report/          Printable analysis report
   hooks/             Panel resizing and field discovery state

@@ -1,20 +1,20 @@
-import { memo, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, CopyPlus, Crosshair, LoaderCircle, Plus, Rows3, ScanSearch, Trash2, TriangleAlert } from 'lucide-react'
-import type { MappingRow, Payload, ReviewStatus, Side } from '../../models/workspace'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, CopyPlus, Crosshair, Plus, Rows3, Trash2, TriangleAlert } from 'lucide-react'
+import type { MappingRow, ReviewStatus, Side } from '../../models/workspace'
 import { newMapping, reviewStatuses, rules } from '../../models/workspace'
 import { IconButton } from '../layout/IconButton'
 import { Modal } from '../layout/Modal'
-import { DiscoveredFields } from './DiscoveredFields'
 import type { FieldDiscovery } from '../../services/discovery/types'
-import { addDiscoveredFields, fieldPresence, matchDiscoveredFieldPairs, unmappedFields } from '../../services/discovery/reconcile'
-import type { FieldMatch } from '../../services/discovery/reconcile'
+import { fieldPresence } from '../../services/discovery/reconcile'
 
-interface Props { rows: MappingRow[]; discoveries: Record<Side, FieldDiscovery>; payloads: Record<Side, Payload>; onChange: (rows: MappingRow[]) => void; onLocate: (side: Side, path: string) => void }
-export const MappingTable = memo(function MappingTable({ rows, discoveries, payloads, onChange, onLocate }: Props) {
+interface Props { highlightedId?: string | null; rows: MappingRow[]; discoveries: Record<Side, FieldDiscovery>; onChange: (rows: MappingRow[]) => void; onLocate: (side: Side, path: string) => void }
+export const MappingTable = memo(function MappingTable({ highlightedId, rows, discoveries, onChange, onLocate }: Props) {
+  const highlightedRow = useRef<HTMLTableRowElement>(null)
   const [search, setSearch] = useState('')
   const [onlyMissing, setOnlyMissing] = useState(false)
   const [reviewFilter, setReviewFilter] = useState<ReviewStatus | ''>('')
-  const [reviewOpen, setReviewOpen] = useState(false)
+  useEffect(() => { if (highlightedId) { setSearch(''); setOnlyMissing(false); setReviewFilter('') } }, [highlightedId])
+  useEffect(() => { if (highlightedId) highlightedRow.current?.scrollIntoView({ block: 'nearest' }) }, [highlightedId, search, onlyMissing, reviewFilter])
   const [editing, setEditing] = useState<{ id: string; key: 'source' | 'target' | 'defaultValue' | 'description'; draft: string } | null>(null)
   const update = (id: string, patch: Partial<MappingRow>) => onChange(rows.map(row => row.id === id ? { ...row, ...patch } : row))
   const move = (index: number, direction: number) => {
@@ -27,32 +27,17 @@ export const MappingTable = memo(function MappingTable({ rows, discoveries, payl
     const knownTarget = new Set(discoveries.target.knownPaths)
     return rows.map((row, index) => ({ row, index, source: fieldPresence(row.source, discoveries.source, knownSource), target: fieldPresence(row.target, discoveries.target, knownTarget) }))
   }, [rows, discoveries])
-  const newSource = useMemo(() => unmappedFields(rows, discoveries.source, 'source').length, [rows, discoveries.source])
-  const newTarget = useMemo(() => unmappedFields(rows, discoveries.target, 'target').length, [rows, discoveries.target])
   const missing = status.filter(item => item.source === 'missing' || item.target === 'missing').length
-  const scanning = discoveries.source.state === 'pending' || discoveries.target.state === 'pending'
-  const issues = [discoveries.source, discoveries.target].some(result => result.state === 'invalid' || result.state === 'limited')
   const visible = status.filter(item => (!onlyMissing || item.source === 'missing' || item.target === 'missing') && (!reviewFilter || item.row.reviewStatus === reviewFilter) && [item.row.source, item.row.target, item.row.description, item.row.rule, item.row.reviewStatus, item.row.defaultValue].some(value => value.toLowerCase().includes(search.toLowerCase())))
   const filtering = Boolean(search || onlyMissing || reviewFilter)
   const clearFilters = () => { setSearch(''); setOnlyMissing(false); setReviewFilter('') }
   const addRow = () => { clearFilters(); onChange([...rows, newMapping()]) }
-  const add = (side: Side, paths: string[]) => {
-    clearFilters()
-    onChange(addDiscoveredFields(rows, discoveries[side], side, paths))
-  }
-  const match = (pairs: FieldMatch[]) => {
-    const next = matchDiscoveredFieldPairs(rows, discoveries, pairs)
-    if (next === rows) return false
-    clearFilters()
-    onChange(next)
-    return true
-  }
   return <div className="mapping-pane">
-    <div className="mapping-toolbar"><div className="mapping-discovery-summary"><button className="discovery-trigger" aria-label="Review payload fields" title={`Source: ${discoveries.source.message}\nTarget: ${discoveries.target.message}`} onClick={() => setReviewOpen(true)}>{scanning ? <LoaderCircle className="spin" /> : <ScanSearch />}Fields{newSource + newTarget > 0 && <span className="discovery-new-count">{newSource + newTarget} new</span>}{issues && <TriangleAlert className="discovery-issue" />}</button>{(missing > 0 || onlyMissing) && <button className="missing-summary" aria-label="Show missing mappings" aria-pressed={onlyMissing} title={`${missing} mappings reference fields not found in the current payloads. Click to filter.`} onClick={() => setOnlyMissing(value => !value)}><TriangleAlert />{missing} missing</button>}</div><div className="mapping-tools"><select className="review-filter" aria-label="Filter by review status" value={reviewFilter} onChange={event => setReviewFilter(event.target.value as ReviewStatus | '')}><option value="">All review states</option>{reviewStatuses.map(value => <option key={value}>{value}</option>)}</select><input type="search" aria-label="Filter mappings" placeholder="Filter mappings…" value={search} onChange={event => setSearch(event.target.value)} /><button className="button small" disabled={rows.length >= 10_000} onClick={addRow}><Plus />Add mapping</button></div></div>
+    <div className="mapping-toolbar"><div className="mapping-status-summary">{(missing > 0 || onlyMissing) && <button className="missing-summary" aria-label="Show missing mappings" aria-pressed={onlyMissing} title={`${missing} mappings reference fields not found in the current payloads. Click to filter.`} onClick={() => setOnlyMissing(value => !value)}><TriangleAlert />{missing} missing</button>}</div><div className="mapping-tools"><select className="review-filter" aria-label="Filter by review status" value={reviewFilter} onChange={event => setReviewFilter(event.target.value as ReviewStatus | '')}><option value="">All review states</option>{reviewStatuses.map(value => <option key={value}>{value}</option>)}</select><input type="search" aria-label="Filter mappings" placeholder="Filter mappings…" value={search} onChange={event => setSearch(event.target.value)} /><button className="button small" disabled={rows.length >= 10_000} onClick={addRow}><Plus />Add mapping</button></div></div>
     <div className="table-scroll">
       <table className="mapping-table"><colgroup>{[4, 15, 15, 13, 13, 6, 9, 16, 9].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
         <thead><tr><th className="row-number">No</th><th>Source Field</th><th>Target Field</th><th>Transformation Rule</th><th>Review Status</th><th className="center">Required</th><th>Default Value</th><th>Description</th><th className="center">Actions</th></tr></thead>
-        <tbody>{visible.map(({ row, index, source, target }) => <tr key={row.id}>
+        <tbody>{visible.map(({ row, index, source, target }) => <tr key={row.id} ref={row.id === highlightedId ? highlightedRow : undefined} className={row.id === highlightedId ? 'is-just-added' : undefined}>
           <td className="row-number">{String(index + 1).padStart(2, '0')}</td>
           {(['source', 'target'] as const).map(key => {
             const missing = (key === 'source' ? source : target) === 'missing'
@@ -70,7 +55,6 @@ export const MappingTable = memo(function MappingTable({ rows, discoveries, payl
     </div>
     <div className="mapping-footer"><span><CopyPlus />{rows.length} field {rows.length === 1 ? 'mapping' : 'mappings'}<span className="footer-dot">·</span>{rows.filter(row => row.required).length} required<span className="footer-dot">·</span>{rows.filter(row => row.reviewStatus === 'Completed').length}/{rows.length} completed</span><span>Documentation only · no transformations are executed</span></div>
     {editing && <CellDialog key={`${editing.id}-${editing.key}`} value={editing.draft} label={editing.key === 'description' ? 'Edit description' : 'Edit mapping value'} onClose={() => setEditing(null)} onSave={value => { update(editing.id, { [editing.key]: value }); setEditing(null) }} />}
-    {reviewOpen && <DiscoveredFields rows={rows} discoveries={discoveries} payloads={payloads} onAdd={add} onMatch={match} onClose={() => setReviewOpen(false)} />}
   </div>
 })
 

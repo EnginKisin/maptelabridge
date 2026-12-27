@@ -122,6 +122,18 @@ test('English and Turkish guides are readable without JavaScript and fit a mobil
     await page.getByText('Copy view ile Download arasındaki fark nedir?', { exact: true }).click()
     await expect(page.getByText(/Copy view okunur gösterimi kopyalar/)).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('guides-log-tr-mobile.png') })
+    for (const prefix of ['/guides/', '/tr/guides/']) {
+      await page.goto('http://127.0.0.1:4173' + prefix + 'field-mapping/')
+      const instructions = page.locator('.instructions')
+      await expect(instructions).toContainText('1. Select source')
+      await expect(instructions).toContainText('2. Match target')
+      await expect(instructions).toContainText('No source field')
+      await expect(instructions).toContainText('Default value')
+      await expect(instructions).not.toContainText('Matches to add')
+      await expect(instructions).not.toContainText('More actions')
+      await expect(page.locator('.workspace-image img')).toHaveAttribute('src', /workspace\.png$/)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
     await page.setViewportSize({ width: 1366, height: 900 })
     await page.goto('http://127.0.0.1:4173/guides/')
     await page.screenshot({ path: testInfo.outputPath('guides-en-desktop.png') })

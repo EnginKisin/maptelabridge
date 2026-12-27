@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import type { OnMount } from '@monaco-editor/react'
-import { Bookmark, BookmarkCheck, Check, CheckCheck, ChevronLeft, ChevronRight, Copy, Download, FileUp, ListTree, Maximize2, Minimize2, ScrollText, TextSelect, Trash2, TriangleAlert, WrapText, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Check, CheckCheck, ChevronLeft, ChevronRight, Copy, Download, FileUp, ListTree, Link2, Maximize2, Minimize2, ScrollText, TextSelect, Trash2, TriangleAlert, WrapText, X } from 'lucide-react'
 import { monaco } from './monaco'
 import type { Payload, Side } from '../../models/workspace'
 import { formats } from '../../models/workspace'
@@ -13,9 +13,12 @@ import type { FieldNavigationRequest } from '../../services/navigation/fields'
 import { usePayloadNavigation } from './usePayloadNavigation'
 import { PayloadTree } from './PayloadTree'
 import { PayloadLogs } from './PayloadLogs'
+import { canonicalPath } from '../../services/discovery/paths'
 import { payloadFileInfo } from '../../services/payload/file'
 
 interface Props {
+  onMatchField?: (side: Side, path: string) => void
+  matchingSource?: string | null
   editorOnly?: boolean
   secondary?: boolean
   onClose?: () => void
@@ -35,7 +38,7 @@ interface Props {
   visible?: boolean
   onModelReady?: (side: Side, model: monaco.editor.ITextModel) => void
 }
-export const PayloadEditor = memo(function PayloadEditor({ editorOnly = false, secondary = false, onClose, side, payload, theme, expanded, onChange, onExpand, onNotify, onConfirm, onFocus, formatRef, discovery, navigationRequest, session, integrationName, downloadRef, onDownloaded, visible = true, onModelReady }: Props) {
+export const PayloadEditor = memo(function PayloadEditor({ onMatchField, matchingSource, editorOnly = false, secondary = false, onClose, side, payload, theme, expanded, onChange, onExpand, onNotify, onConfirm, onFocus, formatRef, discovery, navigationRequest, session, integrationName, downloadRef, onDownloaded, visible = true, onModelReady }: Props) {
   const label = editorOnly ? secondary ? 'second payload' : 'payload' : side
   const idPrefix = editorOnly ? secondary ? 'second-payload' : 'payload' : side
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
@@ -51,6 +54,10 @@ export const PayloadEditor = memo(function PayloadEditor({ editorOnly = false, s
   const [cursor, setCursor] = useState({ line: 1, column: 1 })
   const [lineCount, setLineCount] = useState(1)
   const navigation = usePayloadNavigation({ side, payload, discovery, request: navigationRequest, session, cursor, onNotify })
+  const matchPath = canonicalPath(navigation.path || '', payload.format)
+  const canMatch = Boolean(matchPath && discovery.fields.some(field => field.path === matchPath) && (discovery.state === 'ready' || discovery.state === 'limited'))
+  const sourceSelected = side === 'source' && Boolean(matchingSource) && matchingSource === matchPath
+  const matchLabel = side === 'target' ? '2. Match target' : sourceSelected ? 'Source selected' : '1. Select source'
   const latest = useRef({ payload, onChange, onNotify, onFocus })
   latest.current = { payload, onChange, onNotify, onFocus }
   useEffect(() => { setTreeOpen(false); setLogsOpen(false) }, [session])
@@ -146,7 +153,7 @@ export const PayloadEditor = memo(function PayloadEditor({ editorOnly = false, s
       <div className="editor-actions">
         <IconButton label={`Format ${label} (Ctrl/Cmd+Enter)`} disabled={logsOpen} onClick={format}><TextSelect /></IconButton>
         <IconButton label={`Toggle ${label} tree view`} aria-pressed={treeOpen} disabled={!payload.content.trim() || payload.format === 'SQL' || payload.format === 'Plain Text'} onClick={() => { onFocus(side); if (treeOpen) showCode(); else { setLogsOpen(false); setTreeOpen(true) } }}><ListTree /></IconButton>
-        {editorOnly && <IconButton label={`Toggle ${label} log view`} title="Read log messages and embedded JSON" aria-pressed={logsOpen} disabled={!payload.content.trim()} onClick={() => { onFocus(side); if (logsOpen) showCode(); else { setTreeOpen(false); setLogsOpen(true) } }}><ScrollText /></IconButton>}
+        {editorOnly && <IconButton className="icon-button log-view-toggle" label={`Toggle ${label} log view`} title={logsOpen ? 'Log view is read-only. Click to return to Code and edit.' : 'Read log messages and embedded JSON'} aria-pressed={logsOpen} disabled={!payload.content.trim()} onClick={() => { onFocus(side); if (logsOpen) showCode(); else { setTreeOpen(false); setLogsOpen(true) } }}><ScrollText /></IconButton>}
         <IconButton label={`Copy ${label}`} disabled={!payload.content} onClick={async () => { try { await navigator.clipboard.writeText(latest.current.payload.content); setCopied(true); setTimeout(() => setCopied(false), 1500); onNotify('Copied to clipboard.') } catch { onNotify('Clipboard is unavailable. Select and copy text in the editor.', true) } }}>{copied ? <CheckCheck /> : <Copy />}</IconButton>
         <IconButton label={`Upload ${label} file`} onClick={() => fileRef.current?.click()}><FileUp /></IconButton>
         <IconButton label={`Toggle ${label} word wrap`} aria-pressed={wrap} onClick={() => setWrap(value => !value)}><WrapText /></IconButton>
@@ -157,6 +164,8 @@ export const PayloadEditor = memo(function PayloadEditor({ editorOnly = false, s
     </div>
     {!reading && <div className="editor-navigation" aria-label={`${label} editor navigation`}>
       <button className="field-path-copy" aria-label={`Copy ${label} field path`} disabled={!navigation.path} title={navigation.path ? `${navigation.path}\nClick to copy field path` : discovery.state === 'pending' ? 'Scanning fields…' : payload.format === 'SQL' || payload.format === 'Plain Text' ? 'Field paths are available for JSON, XML, and IDoc XML.' : 'Place the cursor on a field to see its path.'} onClick={() => void navigation.copyPath()}><Copy /><code data-testid={`${idPrefix}-field-path`}>{navigation.path || (discovery.state === 'pending' ? 'Scanning fields…' : 'Field path')}</code></button>
+      {!editorOnly && onMatchField && <button className={`button small match-field-button ${side === 'target' && matchingSource != null ? 'primary' : ''}`} aria-label={matchLabel} aria-pressed={side === 'source' ? sourceSelected : undefined} title={side === 'source' ? sourceSelected ? 'Source selected. Choose a target field, then click 2. Match target.' : 'Click a source field in the payload, then select it for mapping' : matchingSource != null ? matchingSource === '' ? 'Create a Constant mapping for this target field' : `Match this target field with ${matchingSource}` : 'Select a source field using 1. Select source first'} disabled={!canMatch || (side === 'target' && matchingSource == null)} onClick={() => onMatchField(side, matchPath!)}>{sourceSelected ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}{matchLabel}</button>}
+      {!editorOnly && side === 'source' && onMatchField && <button className="button small match-field-button" aria-label="No source field" aria-pressed={matchingSource === ''} title="Use a constant/default value without a source field" onClick={() => onMatchField('source', '')}>{matchingSource === '' && <Check aria-hidden="true" />}No source field</button>}
       {navigation.matchCount.total > 1 && <div className="editor-match-controls"><IconButton label={`Previous ${label} field occurrence`} onClick={() => navigation.stepMatch(-1)}><ChevronLeft /></IconButton><span aria-label={`${label} field occurrence`}>{navigation.matchCount.current}/{navigation.matchCount.total}</span><IconButton label={`Next ${label} field occurrence`} onClick={() => navigation.stepMatch(1)}><ChevronRight /></IconButton></div>}
       <div className="editor-bookmarks"><IconButton label={`Toggle ${label} bookmark`} aria-pressed={navigation.bookmarks.includes(cursor.line)} onClick={navigation.toggleBookmark}>{navigation.bookmarks.includes(cursor.line) ? <BookmarkCheck /> : <Bookmark />}</IconButton>{navigation.bookmarks.length > 0 && <><span aria-label={`${label} bookmark count`}>{navigation.bookmarks.length}</span><IconButton label={`Previous ${label} bookmark`} onClick={() => navigation.stepBookmark(-1)}><ChevronLeft /></IconButton><IconButton label={`Next ${label} bookmark`} onClick={() => navigation.stepBookmark(1)}><ChevronRight /></IconButton><IconButton label={`Clear ${label} bookmarks`} onClick={navigation.clearBookmarks}><X /></IconButton></>}</div>
     </div>}
@@ -169,7 +178,7 @@ export const PayloadEditor = memo(function PayloadEditor({ editorOnly = false, s
     {logsOpen && <PayloadLogs content={payload.content} label={secondary ? 'Second payload' : 'Payload'} theme={theme} wrap={wrap} onClose={showCode} onNotify={onNotify} />}
     </div>
     <div className="editor-status">
-      {logsOpen ? <span className="log-status">Log view</span> : validation.state === 'invalid' ? <button type="button" className="validation invalid validation-link" aria-label={`Go to ${label} error`} title={`${validation.message}\nClick to go to the error location`} onClick={goToError}><TriangleAlert /><span>{`Invalid ${payload.format} · ${validation.message}`}</span></button> : <span className={`validation ${validation.state}`} title={validation.message}>{validation.state === 'valid' ? <Check /> : null}<span>{validation.message}</span></span>}
+      {logsOpen ? <span className="log-status">Log view · Read only</span> : validation.state === 'invalid' ? <button type="button" className="validation invalid validation-link" aria-label={`Go to ${label} error`} title={`${validation.message}\nClick to go to the error location`} onClick={goToError}><TriangleAlert /><span>{`Invalid ${payload.format} · ${validation.message}`}</span></button> : <span className={`validation ${validation.state}`} title={validation.message}>{validation.state === 'valid' ? <Check /> : null}<span>{validation.message}</span></span>}
       {!reading && <span className="cursor-position">Ln {cursor.line}, Col {cursor.column}</span>}<span>{lineCount.toLocaleString()} lines</span><span>UTF-8</span>
     </div>
   </section>

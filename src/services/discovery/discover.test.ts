@@ -3,7 +3,7 @@ import { blankWorkspace, newMapping } from '../../models/workspace'
 import { mappedWorkspace } from '../../../tests/fixtures/workspace'
 import { exportWorkbook, importWorkbook } from '../excel/workbook'
 import { discoverFields, DISCOVERY_LIMITS } from './discover'
-import { addDiscoveredFields, fieldPresence, matchDiscoveredFields, matchDiscoveredFieldPairs, unmappedFields } from './reconcile'
+import { fieldPresence, matchDiscoveredFields, matchDiscoveredFieldPairs } from './reconcile'
 import { canonicalPath } from './paths'
 
 describe('JSON field discovery', () => {
@@ -100,8 +100,6 @@ describe('Conservative reconciliation', () => {
     expect(added).toHaveLength(4)
     expect(added.slice(0, 3)).toEqual(original.mappings)
     expect(added[3]).toMatchObject({ source: 'warehouseCode', target: 'Order.WarehouseCode', rule: 'Direct', required: false })
-    expect(unmappedFields(added, discoveries.source, 'source')).toEqual([])
-    expect(unmappedFields(added, discoveries.target, 'target')).toEqual([])
     expect(matchDiscoveredFields(added, discoveries, 'warehouseCode', 'Order.WarehouseCode')).toBe(added)
     expect(original).toEqual(snapshot)
   })
@@ -192,48 +190,23 @@ describe('Conservative reconciliation', () => {
     expect(() => matchDiscoveredFields([...rows, newMapping()], discoveries, 'id', 'other')).toThrow('10,000')
     expect(rows).toHaveLength(9_999)
   })
-  it('adds one-sided rows only on request, avoids duplicates, and preserves manual analysis', () => {
-    const original = mappedWorkspace()
-    const snapshot = structuredClone(original)
-    const discovery = discoverFields('{"orderId":"12345","customerId":"C100","amount":750,"warehouseCode":"WH1"}', 'JSON')
-    expect(unmappedFields(original.mappings, discovery, 'source').map(field => field.path)).toEqual(['warehouseCode'])
-    const added = addDiscoveredFields(original.mappings, discovery, 'source', ['warehouseCode', 'orderId', 'warehouseCode', 'nonexistent'])
-    expect(added).toHaveLength(4)
-    expect(added.slice(0, 3)).toEqual(original.mappings)
-    expect(added[3]).toMatchObject({ source: 'warehouseCode', target: '', rule: 'Direct', required: false, defaultValue: '', description: '' })
-    expect(addDiscoveredFields(added, discovery, 'source', ['warehouseCode'])).toBe(added)
-    expect(original).toEqual(snapshot)
-  })
-  it('recognizes existing indexed, quoted and container mappings without duplicates', () => {
-    const rows = [{ ...newMapping(), source: 'items[0].id' }, { ...newMapping(), source: '["name"]' }]
-    const discovery = discoverFields('{"items":[{"id":1},{"id":2}],"name":"A"}', 'JSON')
-    expect(unmappedFields(rows, discovery, 'source')).toEqual([])
-    expect(fieldPresence('items', discovery)).toBe('present')
-  })
   it('retains removed and renamed mappings, and clears warnings when their paths return', () => {
     const original = mappedWorkspace()
     const snapshot = structuredClone(original.mappings)
     const changed = discoverFields('{"orderId":"12345","clientId":"C100","amount":750}', 'JSON')
     expect(fieldPresence(original.mappings[1].source, changed)).toBe('missing')
-    expect(unmappedFields(original.mappings, changed, 'source').map(field => field.path)).toEqual(['clientId'])
     expect(original.mappings).toEqual(snapshot)
     expect(fieldPresence('customerId', discoverFields(original.source.content, 'JSON'))).toBe('present')
   })
-  it('restores added mappings and recomputes discovery after an Excel round trip', async () => {
+  it('restores manual mappings after an Excel round trip', async () => {
     const original = blankWorkspace()
     original.source.content = '{"ürün":{"kod":"Ü1"},"items":[{"id":1}]}'
     const discovery = discoverFields(original.source.content, 'JSON')
-    original.mappings = addDiscoveredFields([], discovery, 'source', discovery.fields.map(field => field.path))
+    original.mappings = discovery.fields.map(field => ({ ...newMapping(), source: field.path }))
     original.mappings[0].description = 'Manuel açıklama korunacak.'
     const restored = await importWorkbook(await exportWorkbook(original))
     expect(restored.source.content).toBe(original.source.content)
     expect(restored.mappings.map(({ id: _id, ...row }) => row)).toEqual(original.mappings.map(({ id: _id, ...row }) => row))
-    expect(unmappedFields(restored.mappings, discoverFields(restored.source.content, restored.source.format), 'source')).toEqual([])
-  })
-  it('enforces the mapping row limit without truncating or changing rows', () => {
-    const rows = Array.from({ length: 10_000 }, newMapping)
-    expect(() => addDiscoveredFields(rows, discoverFields('{"id":1}', 'JSON'), 'source', ['id'])).toThrow('10,000')
-    expect(rows).toHaveLength(10_000)
   })
 })
 
